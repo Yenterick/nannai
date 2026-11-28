@@ -1,0 +1,49 @@
+use std::env;
+
+#[derive(Debug, Clone)]
+pub struct Config {
+    pub provider: String,
+    pub model: String,
+    pub max_tokens: u64,
+    pub temperature: f64,
+    pub openai_reasoning_effort: Option<String>,
+
+    pub anthropic_api_key: Option<String>,
+    pub gemini_api_key: Option<String>,
+    pub openai_api_key: Option<String>,
+    pub openai_base_url: Option<String>,
+
+    pub database_url: String,
+}
+
+impl Config {
+    pub fn load() -> Result<Self, String> {
+        dotenvy::dotenv().ok();
+
+        Ok(Self {
+            provider: env::var("PROVIDER").unwrap_or_else(|_| "openai".to_string()),
+            model: env::var("MODEL").map_err(|_| "MODEL must be set in .env".to_string())?,
+            max_tokens: env::var("MAX_TOKENS")
+                .ok()
+                .and_then(|v| v.parse().ok())
+                .unwrap_or(4096),
+            temperature: env::var("TEMPERATURE")
+                .ok()
+                .and_then(|v| v.parse().ok())
+                .unwrap_or(0.2),
+            openai_reasoning_effort: non_empty_env("OPENAI_REASONING_EFFORT"),
+
+            anthropic_api_key: non_empty_env("ANTHROPIC_API_KEY"),
+            gemini_api_key: non_empty_env("GEMINI_API_KEY"),
+            openai_api_key: non_empty_env("OPENAI_API_KEY"),
+            openai_base_url: non_empty_env("OPENAI_BASE_URL"),
+
+            database_url: env::var("DATABASE_URL")
+                .map_err(|_| "DATABASE_URL must be set in .env".to_string())?,
+        })
+    }
+}
+
+fn non_empty_env(key: &str) -> Option<String> {
+    env::var(key).ok().filter(|v| !v.trim().is_empty())
+}
