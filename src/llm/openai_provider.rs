@@ -35,15 +35,28 @@ impl LlmProvider for OpenAiProvider {
         messages: &[Value],
         options: GenerateOptions,
     ) -> Result<LlmResponse, String> {
-        let prompt = messages
-            .last()
-            .and_then(|m| m["content"].as_str())
-            .ok_or("no message to send")?;
+        let mut rig_messages = messages.iter().filter_map(|m| {
+            let role = m["role"].as_str()?;
+            let content = m["content"].as_str()?;
+            match role {
+                "user" => Some(Message::user(content)),
+                "assistant" => Some(Message::assistant(content)),
+                _ => None,
+            }
+        });
 
-        let request = CompletionRequest::new(Message::user(prompt))
+        let first_msg = rig_messages
+            .next()
+            .ok_or_else(|| "no message to send".to_string())?;
+
+        let mut request = CompletionRequest::new(first_msg)
             .preamble(system_prompt)
             .temperature(options.temperature)
             .max_tokens(options.max_tokens);
+
+        for msg in rig_messages {
+            request.chat_history.push(msg.into());
+        }
 
         let response = self.model.call(request).await.map_err(|e| e.to_string())?;
 

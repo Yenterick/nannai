@@ -14,6 +14,8 @@ pub struct Config {
     pub openai_base_url: Option<String>,
 
     pub database_url: String,
+    pub redis_url: String,
+    pub session_ttl_secs: u64,
 }
 
 impl Config {
@@ -40,6 +42,12 @@ impl Config {
 
             database_url: env::var("DATABASE_URL")
                 .map_err(|_| "DATABASE_URL must be set in .env".to_string())?,
+            redis_url: env::var("REDIS_URL")
+                .map_err(|_| "REDIS_URL must be set in .env".to_string())?,
+            session_ttl_secs: env::var("SESSION_TTL_SECS")
+                .ok()
+                .and_then(|v| v.parse().ok())
+                .unwrap_or(3600),
         })
     }
 }
