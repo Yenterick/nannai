@@ -3,6 +3,7 @@ use serde_json::json;
 use std::io;
 
 use crate::domain::ports::llm_provider::GenerateOptions;
+use crate::domain::prompts::system_prompt::SYSTEM_PROMPT;
 
 pub mod config;
 pub mod domain;
@@ -24,14 +25,16 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             break;
         }
 
-        let response = llm.generate(
-            "You are Nannai, a local desktop netrunner. Communicate clearly, concisely, and without filler.",
-            &[json!({ "role": "user", "content": msg })],
-            GenerateOptions {
-                temperature: Some(config.temperature),
-                max_tokens: Some(config.max_tokens),
-            },
-        ).await?;
+        let response = llm
+            .generate(
+                SYSTEM_PROMPT,
+                &[json!({ "role": "user", "content": msg })],
+                GenerateOptions {
+                    temperature: Some(config.temperature),
+                    max_tokens: Some(config.max_tokens),
+                },
+            )
+            .await?;
 
         println!("{}", response.content.unwrap_or_default());
     }
