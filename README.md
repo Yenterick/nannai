@@ -1,26 +1,20 @@
 <div align="center">
   <img src="./docs/banner_v2.png" alt="banner" width=500/>
-<br>
-<i>"For Danna Libreros: The ever enduring love of my life"</i>
 
-<a href="https://www.rust-lang.org/">
-  <img src="https://badgen.net/badge/Rust/2024%20Edition/D66491?style=pill&icon=rust&labelColor=060A19" alt="Rust" />
-</a>
-<a href="https://tokio.rs/">
-  <img src="https://badgen.net/badge/Tokio/Async%20Runtime/D66491?style=pill&icon=terminal&labelColor=060A19" alt="Tokio" />
-</a>
-<a href="https://diesel.rs/">
-  <img src="https://badgen.net/badge/Diesel/ORM/D66491?style=pill&icon=postgresql&labelColor=060A19" alt="Diesel" />
-</a>
-<a href="https://rig.rs/">
-  <img src="https://badgen.net/badge/Rig/Agentic%20Core/D66491?style=pill&icon=dependabot&labelColor=060A19" alt="Rig" />
-</a>
-<a href="https://www.sqlite.org/">
-  <img src="https://badgen.net/badge/SQLite/Embedded%20DB/D66491?style=pill&icon=sqlite&labelColor=060A19" alt="SQLite" />
-</a>
-<a href="https://github.com/Yenterick/nannai/blob/main/LICENSE">
-  <img src="https://badgen.net/badge/License/MIT/D66491?style=pill&icon=github&labelColor=060A19" alt="MIT License" />
-</a>
+</br>
+</br>
+<i>"For Danna Libreros: The ever enduring love of my life"</i>
+</br>
+</br>
+
+<p>
+  <a href="https://www.rust-lang.org/"><img src="https://badgen.net/badge/Rust/2024%20Edition/D66491?style=pill&icon=rust&labelColor=060A19" alt="Rust" /></a>
+  <a href="https://tokio.rs/"><img src="https://badgen.net/badge/Tokio/Async%20Runtime/D66491?style=pill&icon=terminal&labelColor=060A19" alt="Tokio" /></a>
+  <a href="https://diesel.rs/"><img src="https://badgen.net/badge/Diesel/ORM/D66491?style=pill&icon=postgresql&labelColor=060A19" alt="Diesel" /></a>
+  <a href="https://rig.rs/"><img src="https://badgen.net/badge/Rig/Agentic%20Core/D66491?style=pill&icon=dependabot&labelColor=060A19" alt="Rig" /></a>
+  <a href="https://www.sqlite.org/"><img src="https://badgen.net/badge/SQLite/Embedded%20DB/D66491?style=pill&icon=sqlite&labelColor=060A19" alt="SQLite" /></a>
+  <a href="https://github.com/Yenterick/nannai/blob/main/LICENSE"><img src="https://badgen.net/badge/License/MIT/D66491?style=pill&icon=github&labelColor=060A19" alt="MIT License" /></a>
+</p>
 
 Your local desktop netrunner. Nannai is a Rust-powered agentic workflow engine that wires directly into your OS, local files, and native tools—giving an autonomous AI direct neural-link access to automate and orchestrate everything on your machine.
 
