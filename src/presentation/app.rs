@@ -8,13 +8,15 @@ use ratatui::{
 };
 use std::{sync::Arc, time::Duration};
 use tokio::sync::mpsc;
-use uuid::Uuid;
 
 use crate::{
-    domain::models::{agent::NannaiAgent, message::Message},
+    domain::models::{
+        agent::NannaiAgent,
+        message::{Message, MessageRole},
+    },
     presentation::{
         components::{chat_history::ChatHistory, message_input::MessageInput, outline::Outline},
-        state::app_state::AppState,
+        state::app_state::{AppState, ChatEntry},
         theme::color_scheme::ColorScheme,
     },
 };
@@ -24,11 +26,14 @@ pub async fn run(
     agent: Arc<NannaiAgent>,
 ) -> Result<(), Box<dyn std::error::Error>> {
     let mut app_state = AppState::new();
-    let (sender, mut receiver) = mpsc::unbounded_channel::<Message>();
+    let (sender, mut receiver) = mpsc::unbounded_channel::<ChatEntry>();
 
     loop {
-        while let Ok(message) = receiver.try_recv() {
-            app_state.messages.push(message);
+        while let Ok(entry) = receiver.try_recv() {
+            if matches!(entry, ChatEntry::Message(_)) {
+                app_state.turn_index += 1;
+            }
+            app_state.entries.push(entry);
             app_state.waiting = false;
         }
 
@@ -54,10 +59,15 @@ pub async fn run(
                     }
 
                     app_state.input.clear();
-                    app_state.messages.push(Message {
-                        role: String::from("user"),
-                        content: content.clone(),
-                    });
+                    let chat_id = app_state.chat_id;
+                    app_state.entries.push(ChatEntry::Message(Message::new(
+                        chat_id,
+                        app_state.turn_index,
+                        MessageRole::User,
+                        content.clone(),
+                    )));
+                    app_state.turn_index += 1;
+                    let turn_index = app_state.turn_index;
                     app_state.chat_history_state.scroll = 0;
                     app_state.waiting = true;
 
@@ -65,18 +75,17 @@ pub async fn run(
                     let sender = sender.clone();
 
                     tokio::spawn(async move {
-                        let message = match agent.handle_input(Uuid::nil(), &content).await {
-                            Ok(response) => Message {
-                                role: String::from("assistant"),
-                                content: response,
-                            },
-                            Err(error) => Message {
-                                role: String::from("error"),
-                                content: error.to_string(),
-                            },
+                        let entry = match agent.handle_input(chat_id, &content).await {
+                            Ok(response) => ChatEntry::Message(Message::new(
+                                chat_id,
+                                turn_index,
+                                MessageRole::Assistant,
+                                response,
+                            )),
+                            Err(error) => ChatEntry::Error(error.to_string()),
                         };
 
-                        let _ = sender.send(message);
+                        let _ = sender.send(entry);
                     });
                 }
 
@@ -127,7 +136,7 @@ fn render(frame: &mut Frame, app_state: &mut AppState) {
 
     Outline.render(complete, frame.buffer_mut());
 
-    ChatHistory::new(&app_state.messages, app_state.waiting).render(
+    ChatHistory::new(&app_state.entries, app_state.waiting).render(
         history_area,
         frame.buffer_mut(),
         &mut app_state.chat_history_state,

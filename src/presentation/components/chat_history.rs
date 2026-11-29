@@ -7,8 +7,11 @@ use ratatui::{
 };
 
 use crate::{
-    domain::models::message::Message,
-    presentation::{state::chat_history_state::ChatHistoryState, theme::color_scheme::ColorScheme},
+    domain::models::message::MessageRole,
+    presentation::{
+        state::{app_state::ChatEntry, chat_history_state::ChatHistoryState},
+        theme::color_scheme::ColorScheme,
+    },
 };
 
 struct Bubble {
@@ -21,14 +24,36 @@ struct Bubble {
 }
 
 impl Bubble {
-    fn new(message: &Message, max_text_width: usize) -> Bubble {
-        let (title, color, right) = match message.role.as_str() {
-            "user" => (" you ", ColorScheme::PREPPY_ROSE, true),
-            "error" => (" error ", ColorScheme::TRUE_CRIMSON, false),
-            _ => (" nannai ", ColorScheme::DISTINCT_PURPLE, false),
+    fn new(entry: &ChatEntry, max_text_width: usize) -> Bubble {
+        let (title, color, right, text) = match entry {
+            ChatEntry::Error(error) => {
+                (" error ", ColorScheme::TRUE_CRIMSON, false, error.as_str())
+            }
+            ChatEntry::Message(message) => {
+                let (title, color, right) = match message.role {
+                    MessageRole::User => (" you ", ColorScheme::PREPPY_ROSE, true),
+                    MessageRole::System => (" system ", ColorScheme::DISTINCT_PURPLE, false),
+                    MessageRole::Tool => (" tool ", ColorScheme::DISTINCT_PURPLE, false),
+                    MessageRole::Assistant => (" nannai ", ColorScheme::DISTINCT_PURPLE, false),
+                };
+                (
+                    title,
+                    color,
+                    right,
+                    message.content.as_deref().unwrap_or(""),
+                )
+            }
         };
 
-        let lines = wrap(&message.content, max_text_width);
+        Bubble::build(wrap(text, max_text_width), title, color, right)
+    }
+
+    fn pending(max_text_width: usize) -> Bubble {
+        let lines = wrap("...", max_text_width);
+        Bubble::build(lines, " nannai ", ColorScheme::DISTINCT_PURPLE, false)
+    }
+
+    fn build(lines: Vec<String>, title: &'static str, color: Color, right: bool) -> Bubble {
         let text_width = lines
             .iter()
             .map(|line| line.chars().count())
@@ -119,13 +144,13 @@ fn wrap(text: &str, width: usize) -> Vec<String> {
 }
 
 pub struct ChatHistory<'a> {
-    messages: &'a [Message],
+    entries: &'a [ChatEntry],
     waiting: bool,
 }
 
 impl<'a> ChatHistory<'a> {
-    pub fn new(messages: &'a [Message], waiting: bool) -> ChatHistory<'a> {
-        ChatHistory { messages, waiting }
+    pub fn new(entries: &'a [ChatEntry], waiting: bool) -> ChatHistory<'a> {
+        ChatHistory { entries, waiting }
     }
 }
 
@@ -140,19 +165,13 @@ impl StatefulWidget for ChatHistory<'_> {
         let max_text_width = (area.width as usize * 7 / 10).saturating_sub(4).max(1);
 
         let mut bubbles: Vec<Bubble> = self
-            .messages
+            .entries
             .iter()
-            .map(|message| Bubble::new(message, max_text_width))
+            .map(|entry| Bubble::new(entry, max_text_width))
             .collect();
 
         if self.waiting {
-            bubbles.push(Bubble::new(
-                &Message {
-                    role: String::from("assistant"),
-                    content: String::from("..."),
-                },
-                max_text_width,
-            ));
+            bubbles.push(Bubble::pending(max_text_width));
         }
 
         let total_height: u16 = bubbles.iter().map(|bubble| bubble.height + 1).sum();

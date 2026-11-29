@@ -5,7 +5,7 @@ use crate::application::services::memory_service::MemoryService;
 use crate::domain::models::agent::NannaiAgent;
 use crate::domain::ports::cache::CachePort;
 use crate::domain::ports::llm_provider::GenerateOptions;
-use crate::infraestructure::redis_cache::RedisConnection;
+use crate::infrastructure::redis_cache::RedisConnection;
 use crate::presentation::app;
 use std::sync::Arc;
 use std::time::Duration;
@@ -13,7 +13,8 @@ use std::time::Duration;
 pub mod application;
 pub mod config;
 pub mod domain;
-pub mod infraestructure;
+pub mod infrastructure;
+pub mod schema;
 pub mod llm;
 pub mod presentation;
 
