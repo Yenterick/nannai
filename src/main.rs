@@ -1,12 +1,12 @@
+use color_eyre::eyre::Result;
 use config::Config;
-use std::io;
-use uuid::Uuid;
 
 use crate::application::services::memory_service::MemoryService;
 use crate::domain::models::agent::NannaiAgent;
 use crate::domain::ports::cache::CachePort;
 use crate::domain::ports::llm_provider::GenerateOptions;
 use crate::infraestructure::redis_cache::RedisConnection;
+use crate::presentation::app;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -15,6 +15,7 @@ pub mod config;
 pub mod domain;
 pub mod infraestructure;
 pub mod llm;
+pub mod presentation;
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -27,30 +28,20 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         Duration::from_secs(cfg.session_ttl_secs),
     ));
 
-    let nannai_agent = NannaiAgent::new(
+    let nannai_agent = Arc::new(NannaiAgent::new(
         llm.clone(),
         GenerateOptions {
             temperature: Some(cfg.temperature),
             max_tokens: Some(cfg.max_tokens),
         },
         memory_service,
-    );
+    ));
 
-    let mut input = String::new();
+    color_eyre::install()?;
 
-    loop {
-        println!("Insert your message (or '/exit' to exit): ");
-        input.clear();
-        io::stdin().read_line(&mut input)?;
-        let msg = input.trim();
-        if msg == "/exit" {
-            break;
-        }
+    let terminal = ratatui::init();
+    let result = app::run(terminal, nannai_agent).await;
+    ratatui::restore();
 
-        let response = nannai_agent.handle_input(Uuid::nil(), msg).await?;
-
-        println!("\nNannai: {}\n", response);
-    }
-
-    Ok(())
+    result
 }
