@@ -15,6 +15,8 @@ pub struct Config {
 
     pub database_url: String,
     pub redis_url: String,
+    pub mongo_url: String,
+    pub mongo_database: String,
     pub session_ttl_secs: u64,
 }
 
@@ -44,6 +46,10 @@ impl Config {
                 .map_err(|_| "DATABASE_URL must be set in .env".to_string())?,
             redis_url: env::var("REDIS_URL")
                 .map_err(|_| "REDIS_URL must be set in .env".to_string())?,
+            mongo_url: env::var("MONGO_URL")
+                .map_err(|_| "MONGO_URL must be set in .env".to_string())?,
+            mongo_database: non_empty_env("MONGO_DATABASE")
+                .unwrap_or_else(|| "nannai".to_string()),
             session_ttl_secs: env::var("SESSION_TTL_SECS")
                 .ok()
                 .and_then(|v| v.parse().ok())
