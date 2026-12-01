@@ -5,6 +5,12 @@ use crate::application::services::memory_service::MemoryService;
 use crate::domain::models::agent::NannaiAgent;
 use crate::domain::ports::cache::CachePort;
 use crate::domain::ports::llm_provider::GenerateOptions;
+use crate::domain::ports::repositories::chat_repository::ChatRepository;
+use crate::domain::ports::repositories::message_repository::MessageRepository;
+use crate::infrastructure::persistence::mongo::pool::create_mongo_pool;
+use crate::infrastructure::persistence::mongo::repositories::message_repository::MongoMessageRepository;
+use crate::infrastructure::persistence::postgres::pool::create_pg_pool;
+use crate::infrastructure::persistence::postgres::repositories::chat_repository::PostgresChatRepository;
 use crate::infrastructure::redis_cache::RedisConnection;
 use crate::presentation::app;
 use std::sync::Arc;
@@ -14,18 +20,30 @@ pub mod application;
 pub mod config;
 pub mod domain;
 pub mod infrastructure;
-pub mod schema;
 pub mod llm;
 pub mod presentation;
+pub mod schema;
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let cfg = Config::load()?;
     let llm = llm::provider_factory::create_llm_provider(&cfg)?;
+
     let redis_conn = RedisConnection::new(&cfg.redis_url)?;
     let redis_cache: Arc<dyn CachePort> = Arc::new(redis_conn);
+
+    let pg_pool = create_pg_pool(&cfg.database_url, 10).await?;
+    let chat_repository: Arc<dyn ChatRepository> = Arc::new(PostgresChatRepository::new(pg_pool));
+
+    let (_, mongo_database) = create_mongo_pool(&cfg.mongo_url, &cfg.mongo_database, 10).await?;
+    let mongo_message_repository = MongoMessageRepository::new(&mongo_database);
+    mongo_message_repository.ensure_indexes().await?;
+    let message_repository: Arc<dyn MessageRepository> = Arc::new(mongo_message_repository);
+
     let memory_service = Arc::new(MemoryService::new(
         redis_cache,
+        chat_repository,
+        message_repository,
         Duration::from_secs(cfg.session_ttl_secs),
     ));
 
@@ -35,13 +53,13 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             temperature: Some(cfg.temperature),
             max_tokens: Some(cfg.max_tokens),
         },
-        memory_service,
+        memory_service.clone(),
     ));
 
     color_eyre::install()?;
 
     let terminal = ratatui::init();
-    let result = app::run(terminal, nannai_agent).await;
+    let result = app::run(terminal, nannai_agent, memory_service).await;
     ratatui::restore();
 
     result

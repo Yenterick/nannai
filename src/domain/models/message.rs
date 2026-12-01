@@ -12,6 +12,18 @@ pub enum MessageRole {
     Tool,
 }
 
+impl MessageRole {
+    pub fn from(role: &str) -> Self {
+        match role {
+            "system" => Self::System,
+            "user" => Self::User,
+            "assistant" => Self::Assistant,
+            "tool" => Self::Tool,
+            _ => Self::System,
+        }
+    }
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ToolCall {
     pub id: String,
@@ -35,14 +47,13 @@ pub struct Message {
 impl Message {
     pub fn new(
         chat_id: Uuid,
-        turn_index: u32,
         role: MessageRole,
         content: impl Into<String>,
     ) -> Message {
         Message {
             id: Uuid::new_v4(),
             chat_id,
-            turn_index,
+            turn_index: 0,
             role,
             content: Some(content.into()),
             tool_calls: Vec::new(),
