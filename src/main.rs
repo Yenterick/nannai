@@ -7,6 +7,7 @@ use crate::domain::ports::cache::CachePort;
 use crate::domain::ports::llm_provider::GenerateOptions;
 use crate::domain::ports::repositories::chat_repository::ChatRepository;
 use crate::domain::ports::repositories::message_repository::MessageRepository;
+use crate::infrastructure::langfuse::LangfuseClient;
 use crate::infrastructure::persistence::mongo::pool::create_mongo_pool;
 use crate::infrastructure::persistence::mongo::repositories::message_repository::MongoMessageRepository;
 use crate::infrastructure::persistence::postgres::pool::create_pg_pool;
@@ -27,6 +28,7 @@ pub mod schema;
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let cfg = Config::load()?;
+    let langfuse = LangfuseClient::from_config(&cfg);
     let llm = llm::provider_factory::create_llm_provider(&cfg)?;
 
     let redis_conn = RedisConnection::new(&cfg.redis_url)?;
@@ -53,6 +55,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             temperature: Some(cfg.temperature),
             max_tokens: Some(cfg.max_tokens),
         },
+        langfuse,
         memory_service.clone(),
     ));
 
