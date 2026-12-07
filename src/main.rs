@@ -5,6 +5,8 @@ use crate::application::services::memory_service::MemoryService;
 use crate::domain::models::agent::NannaiAgent;
 use crate::domain::ports::cache::CachePort;
 use crate::domain::ports::llm_provider::GenerateOptions;
+use crate::domain::ports::tool::ToolRegistry;
+use crate::infrastructure::tools::run_command::RunCommandTool;
 use crate::domain::ports::repositories::chat_repository::ChatRepository;
 use crate::domain::ports::repositories::message_repository::MessageRepository;
 use crate::infrastructure::langfuse::LangfuseClient;
@@ -57,6 +59,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         },
         langfuse,
         memory_service.clone(),
+        ToolRegistry::new().register(RunCommandTool),
     ));
 
     color_eyre::install()?;
