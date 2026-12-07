@@ -1,9 +1,3 @@
-//! Minimal Langfuse client (public ingestion API).
-//!
-//! Sends one `trace-create` + one `generation-create` per LLM call. Delivery is
-//! fire-and-forget so it never delays a reply, and failures are appended to
-//! `langfuse.log` (writing to stderr would corrupt the TUI).
-
 use crate::config::Config;
 use chrono::{DateTime, Utc};
 use serde_json::{Value, json};
@@ -22,7 +16,6 @@ pub struct LangfuseClient {
     secret_key: String,
 }
 
-/// Everything we know about one finished (or failed) LLM call.
 pub struct GenerationRecord {
     pub session_id: Uuid,
     pub name: &'static str,
@@ -40,13 +33,11 @@ pub struct GenerationRecord {
 }
 
 impl LangfuseClient {
-    /// `None` (and a line in the log) when the keys are missing, so tracing is just off.
     pub fn from_config(cfg: &Config) -> Option<Arc<Self>> {
         let (Some(public_key), Some(secret_key)) = (
             cfg.langfuse_public_key.clone(),
             cfg.langfuse_secret_key.clone(),
         ) else {
-            log("tracing disabled: LANGFUSE_PUBLIC_KEY / LANGFUSE_SECRET_KEY not set");
             return None;
         };
         let http = reqwest::Client::builder()
@@ -66,7 +57,6 @@ impl LangfuseClient {
         }))
     }
 
-    /// Queue a record for delivery; returns immediately.
     pub fn record(self: &Arc<Self>, rec: GenerationRecord) {
         let this = Arc::clone(self);
         tokio::spawn(async move {
@@ -163,7 +153,6 @@ fn log(msg: &str) {
 mod tests {
     use super::*;
 
-    /// Needs the local Langfuse stack: `cargo test langfuse -- --ignored`
     #[tokio::test]
     #[ignore]
     async fn sends_trace_and_generation_to_local_langfuse() {
@@ -207,12 +196,25 @@ mod tests {
         let traces: Value = http
             .get(format!("{host}/api/public/traces?sessionId={session}"))
             .basic_auth(&pk, Some(&sk))
-            .send().await.unwrap().json().await.unwrap();
+            .send()
+            .await
+            .unwrap()
+            .json()
+            .await
+            .unwrap();
         assert_eq!(traces["meta"]["totalItems"], 1, "trace missing: {traces}");
         let obs: Value = http
-            .get(format!("{host}/api/public/observations?type=GENERATION&traceId={}", traces["data"][0]["id"].as_str().unwrap()))
+            .get(format!(
+                "{host}/api/public/observations?type=GENERATION&traceId={}",
+                traces["data"][0]["id"].as_str().unwrap()
+            ))
             .basic_auth(&pk, Some(&sk))
-            .send().await.unwrap().json().await.unwrap();
+            .send()
+            .await
+            .unwrap()
+            .json()
+            .await
+            .unwrap();
         assert_eq!(obs["meta"]["totalItems"], 1, "generation missing: {obs}");
         assert_eq!(obs["data"][0]["model"], "gpt-test");
         assert_eq!(obs["data"][0]["usageDetails"]["total"], 5);
