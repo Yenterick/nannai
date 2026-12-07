@@ -10,15 +10,19 @@ chrono = { version = "0.4.45", features = ["serde"] }
 color-eyre = "0.6.5"
 crossterm = "0.29.0"
 deadpool-redis = { version = "0.23.1", features = ["rt_tokio_1"] }
-diesel = { version = "2.4.0", features = ["chrono", "postgres_backend", "serde_json", "uuid"] }
+diesel = { version = "2.4.0", features = [
+  "chrono",
+  "postgres_backend",
+  "serde_json",
+  "uuid",
+] }
 diesel-async = { version = "0.10.0", features = ["postgres", "deadpool"] }
 dotenvy = "0.15.7"
 futures = "0.3.34"
 mongodb = "3.10.2"
 pgvector = { version = "0.4.2", features = ["diesel", "serde"] }
-# libpq is only linked because pgvector's diesel feature enables diesel/postgres; build it
-# from source so no system libpq is needed (runtime queries go through tokio-postgres).
 pq-sys = { version = "0.7.10", features = ["bundled_without_openssl"] }
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
 ratatui = { version = "0.30.2", features = ["all-widgets"] }
 rig = "0.47.1"
 serde = "1.0.229"
