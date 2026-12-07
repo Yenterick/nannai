@@ -1,3 +1,4 @@
+use crate::domain::ports::tool::ToolSpec;
 use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -41,6 +42,7 @@ pub trait LlmProvider: Send + Sync {
         &self,
         system_prompt: &str,
         messages: &[Value],
+        tools: &[ToolSpec],
         options: GenerateOptions,
     ) -> Result<LlmResponse, String>;
 }
