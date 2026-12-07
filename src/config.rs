@@ -18,11 +18,19 @@ pub struct Config {
     pub mongo_url: String,
     pub mongo_database: String,
     pub session_ttl_secs: u64,
+
+    pub langfuse_host: String,
+    pub langfuse_public_key: Option<String>,
+    pub langfuse_secret_key: Option<String>,
 }
 
 impl Config {
     pub fn load() -> Result<Self, String> {
-        dotenvy::dotenv().ok();
+        match dotenvy::dotenv() {
+            Ok(_) => {}
+            Err(e) if e.not_found() => {}
+            Err(e) => return Err(format!("failed to parse .env: {e}")),
+        }
 
         Ok(Self {
             provider: env::var("PROVIDER").unwrap_or_else(|_| "openai".to_string()),
@@ -48,12 +56,16 @@ impl Config {
                 .map_err(|_| "REDIS_URL must be set in .env".to_string())?,
             mongo_url: env::var("MONGO_URL")
                 .map_err(|_| "MONGO_URL must be set in .env".to_string())?,
-            mongo_database: non_empty_env("MONGO_DATABASE")
-                .unwrap_or_else(|| "nannai".to_string()),
+            mongo_database: non_empty_env("MONGO_DATABASE").unwrap_or_else(|| "nannai".to_string()),
             session_ttl_secs: env::var("SESSION_TTL_SECS")
                 .ok()
                 .and_then(|v| v.parse().ok())
                 .unwrap_or(3600),
+
+            langfuse_host: env::var("LANGFUSE_HOST")
+                .unwrap_or_else(|_| "https://api.langfuse.com".to_string()),
+            langfuse_public_key: non_empty_env("LANGFUSE_PUBLIC_KEY"),
+            langfuse_secret_key: non_empty_env("LANGFUSE_SECRET_KEY"),
         })
     }
 }
