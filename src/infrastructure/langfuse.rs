@@ -16,20 +16,46 @@ pub struct LangfuseClient {
     secret_key: String,
 }
 
-pub struct GenerationRecord {
+pub struct TraceRecord {
+    pub id: Uuid,
     pub session_id: Uuid,
     pub name: &'static str,
+    pub input: String,
+    pub output: Option<String>,
+    pub error: Option<String>,
+    pub start: DateTime<Utc>,
+}
+
+pub struct GenerationRecord {
+    pub trace_id: Uuid,
+    pub name: String,
     pub model: Option<String>,
     pub system_prompt: String,
     pub messages: Vec<Value>,
-    pub user_input: String,
-    pub output: Option<String>,
+    pub tools: Vec<String>,
+    pub output: Option<Value>,
     pub error: Option<String>,
     pub usage: Option<HashMap<String, u32>>,
     pub temperature: Option<f64>,
     pub max_tokens: Option<u64>,
     pub start: DateTime<Utc>,
     pub end: DateTime<Utc>,
+}
+
+pub struct ToolSpanRecord {
+    pub trace_id: Uuid,
+    pub name: String,
+    pub input: Value,
+    pub output: Option<String>,
+    pub error: Option<String>,
+    pub start: DateTime<Utc>,
+    pub end: DateTime<Utc>,
+}
+
+pub enum LangfuseEvent {
+    Trace(TraceRecord),
+    Generation(GenerationRecord),
+    ToolSpan(ToolSpanRecord),
 }
 
 impl LangfuseClient {
@@ -57,67 +83,85 @@ impl LangfuseClient {
         }))
     }
 
-    pub fn record(self: &Arc<Self>, rec: GenerationRecord) {
+    pub fn record(self: &Arc<Self>, event: LangfuseEvent) {
         let this = Arc::clone(self);
         tokio::spawn(async move {
-            if let Err(e) = this.send(rec).await {
+            if let Err(e) = this.send(event).await {
                 log(&format!("send failed: {e}"));
             }
         });
     }
 
-    async fn send(&self, rec: GenerationRecord) -> Result<(), String> {
-        let trace_id = Uuid::new_v4().to_string();
+    async fn send(&self, event: LangfuseEvent) -> Result<(), String> {
         let now = Utc::now().to_rfc3339();
+        let level = |error: &Option<String>| if error.is_some() { "ERROR" } else { "DEFAULT" };
 
-        let mut gen_input = vec![json!({ "role": "system", "content": rec.system_prompt })];
-        gen_input.extend(rec.messages);
-
-        let usage = rec.usage.as_ref().map(|u| {
-            json!({
-                "input": u.get("input_tokens"),
-                "output": u.get("output_tokens"),
-                "total": u.get("total_tokens"),
-            })
-        });
-
-        let batch = json!({ "batch": [
-            {
-                "id": Uuid::new_v4().to_string(),
-                "type": "trace-create",
-                "timestamp": now,
-                "body": {
-                    "id": trace_id,
+        let (kind, body) = match event {
+            LangfuseEvent::Trace(rec) => (
+                "trace-create",
+                json!({
+                    "id": rec.id.to_string(),
                     "name": rec.name,
                     "sessionId": rec.session_id.to_string(),
                     "timestamp": rec.start.to_rfc3339(),
-                    "input": rec.user_input,
-                    "output": rec.output.clone().or(rec.error.clone()),
-                }
-            },
-            {
-                "id": Uuid::new_v4().to_string(),
-                "type": "generation-create",
-                "timestamp": now,
-                "body": {
+                    "input": rec.input,
+                    "output": rec.output.or(rec.error),
+                }),
+            ),
+            LangfuseEvent::Generation(rec) => {
+                let mut input = vec![json!({ "role": "system", "content": rec.system_prompt })];
+                input.extend(rec.messages);
+                let usage = rec.usage.as_ref().map(|u| {
+                    json!({
+                        "input": u.get("input_tokens"),
+                        "output": u.get("output_tokens"),
+                        "total": u.get("total_tokens"),
+                    })
+                });
+                (
+                    "generation-create",
+                    json!({
+                        "id": Uuid::new_v4().to_string(),
+                        "traceId": rec.trace_id.to_string(),
+                        "name": rec.name,
+                        "startTime": rec.start.to_rfc3339(),
+                        "endTime": rec.end.to_rfc3339(),
+                        "model": rec.model,
+                        "modelParameters": {
+                            "temperature": rec.temperature,
+                            "max_tokens": rec.max_tokens,
+                        },
+                        "metadata": { "tools": rec.tools },
+                        "input": input,
+                        "output": rec.output,
+                        "usageDetails": usage,
+                        "level": level(&rec.error),
+                        "statusMessage": rec.error,
+                    }),
+                )
+            }
+            LangfuseEvent::ToolSpan(rec) => (
+                "span-create",
+                json!({
                     "id": Uuid::new_v4().to_string(),
-                    "traceId": trace_id,
+                    "traceId": rec.trace_id.to_string(),
                     "name": rec.name,
                     "startTime": rec.start.to_rfc3339(),
                     "endTime": rec.end.to_rfc3339(),
-                    "model": rec.model,
-                    "modelParameters": {
-                        "temperature": rec.temperature,
-                        "max_tokens": rec.max_tokens,
-                    },
-                    "input": gen_input,
-                    "output": rec.output,
-                    "usageDetails": usage,
-                    "level": if rec.error.is_some() { "ERROR" } else { "DEFAULT" },
+                    "input": rec.input,
+                    "output": rec.output.clone().or(rec.error.clone()),
+                    "level": level(&rec.error),
                     "statusMessage": rec.error,
-                }
-            }
-        ]});
+                }),
+            ),
+        };
+
+        let batch = json!({ "batch": [{
+            "id": Uuid::new_v4().to_string(),
+            "type": kind,
+            "timestamp": now,
+            "body": body,
+        }]});
 
         let resp = self
             .http
@@ -166,16 +210,29 @@ mod tests {
             secret_key: sk.clone(),
         };
         let session = Uuid::new_v4();
+        let trace_id = Uuid::new_v4();
         let now = Utc::now();
         client
-            .send(GenerationRecord {
+            .send(LangfuseEvent::Trace(TraceRecord {
+                id: trace_id,
                 session_id: session,
                 name: "nannai-test",
+                input: "hi".into(),
+                output: Some("hello".into()),
+                error: None,
+                start: now,
+            }))
+            .await
+            .unwrap();
+        client
+            .send(LangfuseEvent::Generation(GenerationRecord {
+                trace_id,
+                name: "llm-step-1".into(),
                 model: Some("gpt-test".into()),
                 system_prompt: "sys".into(),
                 messages: vec![json!({"role":"user","content":"hi"})],
-                user_input: "hi".into(),
-                output: Some("hello".into()),
+                tools: vec!["execute_process".into()],
+                output: Some(json!("hello")),
                 error: None,
                 usage: Some(HashMap::from([
                     ("input_tokens".into(), 3),
@@ -186,7 +243,7 @@ mod tests {
                 max_tokens: Some(100),
                 start: now,
                 end: now,
-            })
+            }))
             .await
             .unwrap();
 
