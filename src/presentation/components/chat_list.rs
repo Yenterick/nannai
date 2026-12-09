@@ -12,7 +12,6 @@ use crate::presentation::{
     state::chat_list_state::ChatListState, theme::color_scheme::ColorScheme,
 };
 
-/// Paginated sidebar with the stored chats.
 pub struct ChatList<'a> {
     state: &'a ChatListState,
     active_chat: Option<Uuid>,
@@ -29,7 +28,6 @@ impl<'a> ChatList<'a> {
     }
 }
 
-/// Cut `text` to `width` characters, ending with an ellipsis when it does not fit.
 pub fn truncate(text: &str, width: usize) -> String {
     if text.chars().count() <= width {
         return text.to_string();
@@ -110,7 +108,6 @@ impl Widget for ChatList<'_> {
         let mut y = list_area.y;
 
         for (index, chat) in self.state.chats.iter().enumerate() {
-            // Each item takes two lines plus one blank separator.
             if y + 2 > list_area.y + list_area.height {
                 break;
             }

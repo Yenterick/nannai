@@ -39,10 +39,8 @@ const MESSAGE_PAGE_SIZE: usize = 20;
 const NOTICE_TTL: Duration = Duration::from_secs(4);
 const DEFAULT_CHAT_TITLE: &str = "New chat";
 const SIDEBAR_WIDTH: u16 = 34;
-/// Below this width only the focused pane is shown.
 const MIN_SPLIT_WIDTH: u16 = 80;
 
-/// Which item to select after a chat page arrives.
 #[derive(Clone, Copy)]
 enum Selection {
     Keep,
@@ -51,7 +49,6 @@ enum Selection {
     Id(Uuid),
 }
 
-/// Results of background work, delivered back to the UI loop.
 enum AppEvent {
     ChatsLoaded {
         result: Result<Page<Chat>, String>,
@@ -100,7 +97,6 @@ impl Ctx {
         });
     }
 
-    /// Make `chat` the active one and load its newest page of messages.
     fn open_chat(&self, state: &mut AppState, chat: Chat) {
         let chat_id = chat.id;
         state.active_chat = Some(chat);
@@ -261,7 +257,6 @@ fn handle_app_event(ctx: &Ctx, state: &mut AppState, app_event: AppEvent) {
         } => {
             state.chat_list.loading = false;
             match result {
-                // The page emptied (e.g. after a delete): step back to the last existing one.
                 Ok(page) if page.items.is_empty() && page.page > 1 => {
                     let last = page.total_pages();
                     ctx.load_chats(state, last, Selection::Last, open_first);
@@ -279,7 +274,6 @@ fn handle_app_event(ctx: &Ctx, state: &mut AppState, app_event: AppEvent) {
                     }
                     list.clamp_selection();
 
-                    // Keep the header in sync if the active chat is on this page.
                     if let Some(active) = state.active_chat.as_mut()
                         && let Some(fresh) = list.chats.iter().find(|c| c.id == active.id)
                     {
@@ -346,7 +340,6 @@ fn handle_app_event(ctx: &Ctx, state: &mut AppState, app_event: AppEvent) {
             }
             Err(error) => {
                 state.notify_error(format!("could not create chat: {error}"));
-                // Restore an unsent first message so it is not lost.
                 if let Some(content) = first_message
                     && state.input.is_empty()
                 {
@@ -376,8 +369,6 @@ fn handle_app_event(ctx: &Ctx, state: &mut AppState, app_event: AppEvent) {
                 state.pending_chat = None;
             }
             if matches!(entry, ChatEntry::Message(_)) {
-                // The chat just had activity, so it moved to the top of the list.
-                // Reload the current page and keep the cursor on the same chat.
                 let selection = state
                     .chat_list
                     .selected_chat()
@@ -388,7 +379,6 @@ fn handle_app_event(ctx: &Ctx, state: &mut AppState, app_event: AppEvent) {
 
             if state.active_chat_id() == Some(chat_id) {
                 if matches!(entry, ChatEntry::Message(_)) {
-                    // Both the user message and the reply are now persisted.
                     state.message_paging.total += 2;
                 }
                 state.entries.push(entry);
@@ -401,7 +391,6 @@ fn handle_app_event(ctx: &Ctx, state: &mut AppState, app_event: AppEvent) {
     }
 }
 
-/// Returns false when the app should quit.
 fn handle_key(ctx: &Ctx, state: &mut AppState, key: KeyEvent) -> bool {
     if let (KeyCode::Char('q'), KeyModifiers::CONTROL) = (key.code, key.modifiers) {
         return false;
@@ -565,7 +554,6 @@ fn handle_chat_key(ctx: &Ctx, state: &mut AppState, key: KeyEvent) {
 
             match state.active_chat_id() {
                 Some(chat_id) => {
-                    // Wait for the initial page so the local message is not overwritten.
                     if state.message_paging.loading && state.entries.is_empty() {
                         return;
                     }
@@ -573,7 +561,6 @@ fn handle_chat_key(ctx: &Ctx, state: &mut AppState, key: KeyEvent) {
                     ctx.send_message(state, chat_id, content);
                 }
                 None => {
-                    // No chat yet: create one named after the first message, then send it.
                     state.input.clear();
                     let title = truncate(&content, 40);
                     ctx.create_chat(title, Some(content));

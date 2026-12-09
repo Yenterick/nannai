@@ -12,7 +12,6 @@ use crate::presentation::{
 
 pub const MAX_CHAT_TITLE: usize = 80;
 
-/// Centered popup for creating or deleting a chat.
 pub struct ModalView<'a> {
     modal: &'a Modal,
 }
@@ -37,7 +36,6 @@ impl<'a> ModalView<'a> {
         area.width.saturating_sub(4) as usize
     }
 
-    /// Cursor position inside the name field, if this modal has one.
     pub fn cursor_position(&self, area: Rect) -> Option<Position> {
         match self.modal {
             Modal::NewChat { name } => {

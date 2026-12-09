@@ -130,7 +130,6 @@ impl LangfuseClient {
 
         let status = resp.status();
         let body: Value = resp.json().await.unwrap_or(Value::Null);
-        // Ingestion answers 207 with per-event results, so a 2xx alone isn't success.
         let rejected = body["errors"].as_array().is_some_and(|e| !e.is_empty());
         if !status.is_success() || rejected {
             return Err(format!("HTTP {status}: {body}"));

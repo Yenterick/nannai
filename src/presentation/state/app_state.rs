@@ -23,16 +23,12 @@ pub enum Modal {
     ConfirmDelete { chat: Chat },
 }
 
-/// Transient message shown in the status bar (errors, confirmations).
 pub struct Notice {
     pub text: String,
     pub is_error: bool,
     pub created: Instant,
 }
 
-/// Which page of the active chat's messages are loaded. Messages are stored in
-/// ascending `turn_index` order, so page 1 is the oldest and the chat opens on
-/// its last page; older pages are prepended while scrolling up.
 pub struct MessagePaging {
     pub oldest_loaded_page: usize,
     pub loading: bool,
@@ -50,7 +46,6 @@ pub struct AppState {
     pub entries: Vec<ChatEntry>,
     pub message_paging: MessagePaging,
     pub input: String,
-    /// Chat that is waiting for an agent reply, if any. Only one request runs at a time.
     pub pending_chat: Option<Uuid>,
     pub chat_history_state: ChatHistoryState,
     pub chat_list: ChatListState,
@@ -83,7 +78,6 @@ impl AppState {
         self.active_chat.as_ref().map(|chat| chat.id)
     }
 
-    /// True when the active chat is the one waiting for a reply.
     pub fn waiting(&self) -> bool {
         self.pending_chat.is_some() && self.pending_chat == self.active_chat_id()
     }

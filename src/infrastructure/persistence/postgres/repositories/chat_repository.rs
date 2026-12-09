@@ -102,7 +102,6 @@ impl ChatRepository for PostgresChatRepository {
     async fn touch(&self, id: Uuid) -> Result<(), DomainError> {
         let mut conn = self.pool.get().await.map_err(internal)?;
 
-        // The `trg_chats_updated_at` trigger also sets NOW() on update.
         diesel::update(chats::table.find(id))
             .set(chats::updated_at.eq(chrono::Utc::now()))
             .execute(&mut conn)

@@ -8,7 +8,6 @@ use ratatui::{
 
 use crate::presentation::{state::app_state::Notice, theme::color_scheme::ColorScheme};
 
-/// Frame around the whole app: name on top, contextual key hints and status at the bottom.
 pub struct Outline<'a> {
     hints: &'a [(&'a str, &'a str)],
     notice: Option<&'a Notice>,
