@@ -58,8 +58,14 @@ impl Tool for ExecuteProcess {
         _ctx: &mut ToolContext,
         args: Self::Args,
     ) -> Result<Self::Output, Self::Error> {
+        let cmd_args = args
+            .args
+            .into_iter()
+            .filter(|arg| !arg.trim().is_empty())
+            .collect();
+
         self.binary_service
-            .execute_binary(args.cmd, args.args, args.dir, args.environment_variables)
+            .execute_binary(args.cmd, cmd_args, args.dir, args.environment_variables)
             .await
     }
 }
