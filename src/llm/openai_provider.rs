@@ -9,6 +9,7 @@ use rig::operation::Completion;
 use rig::prelude::*;
 use rig::providers::openai::OpenAIConfig;
 use serde_json::Value;
+use std::collections::HashMap;
 
 pub struct OpenAiProvider {
     model: DynModel<Completion>,
@@ -114,11 +115,28 @@ impl LlmProvider for OpenAiProvider {
 
         let text = response.text();
 
+        let usage = &response.usage;
+        let mut usage_map = HashMap::new();
+        if let Some(n) = usage.input_tokens {
+            usage_map.insert("input_tokens".to_string(), n as u32);
+        }
+        if let Some(n) = usage.output_tokens {
+            usage_map.insert("output_tokens".to_string(), n as u32);
+        }
+        if let Some(n) = usage.total_tokens {
+            usage_map.insert("total_tokens".to_string(), n as u32);
+        }
+        let model = response
+            .origin
+            .response_model
+            .clone()
+            .unwrap_or_else(|| response.origin.model.clone());
+
         Ok(LlmResponse {
             content: (!text.is_empty()).then_some(text),
             tool_calls,
-            model: None,
-            usage: None,
+            model: Some(model),
+            usage: if usage_map.is_empty() { None } else { Some(usage_map) },
             stop_reason: None,
             thinking: None,
         })

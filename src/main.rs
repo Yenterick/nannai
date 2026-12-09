@@ -16,6 +16,7 @@ use crate::infrastructure::persistence::postgres::repositories::chat_repository:
 use crate::infrastructure::redis_cache::RedisConnection;
 use crate::presentation::app;
 use crate::domain::ports::ToolRegistry;
+use crate::infrastructure::langfuse::LangfuseClient;
 use crate::tools::execute_process::ExecuteProcess;
 use crate::tools::rig_tool_registry::RigToolRegistry;
 use std::sync::Arc;
@@ -33,6 +34,7 @@ pub mod tools;
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let cfg = Config::load()?;
+    let langfuse = LangfuseClient::from_config(&cfg);
 
     let redis_conn = RedisConnection::new(&cfg.redis_url)?;
     let redis_cache: Arc<dyn CachePort> = Arc::new(redis_conn);
@@ -64,6 +66,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             temperature: Some(cfg.temperature),
             max_tokens: Some(cfg.max_tokens),
         },
+        langfuse,
         memory_service.clone(),
         tool_registry,
     ));

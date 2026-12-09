@@ -4994,6 +4994,7 @@ dependencies = [
  "pgvector",
  "pq-sys",
  "ratatui",
+ "reqwest 0.12.28",
  "rig",
  "serde",
  "serde_json",
