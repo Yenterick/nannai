@@ -77,7 +77,9 @@ impl MemoryService {
             .await?;
 
         if raw_messages.is_empty() {
-            return self.history_from_store(session_id, limit.max(0) as usize).await;
+            return self
+                .history_from_store(session_id, limit.max(0) as usize)
+                .await;
         }
 
         let parsed = raw_messages
@@ -88,8 +90,6 @@ impl MemoryService {
         Ok(parsed)
     }
 
-    /// Rebuilds the LLM context from the message store when the cached session
-    /// expired, so reopening an old chat keeps its context.
     async fn history_from_store(
         &self,
         chat_id: Uuid,
@@ -104,8 +104,6 @@ impl MemoryService {
             return Ok(Vec::new());
         }
 
-        // Pages are 1-based from the oldest message; the last one may be partial,
-        // so read the last two pages and keep the newest `limit` messages.
         let last_page = total.div_ceil(limit);
         let mut messages = Vec::new();
         if last_page > 1 {
@@ -146,7 +144,11 @@ impl MemoryService {
         self.chat_repository.delete(chat_id).await
     }
 
-    pub async fn load_chats(&self, page: usize, page_size: usize) -> Result<Page<Chat>, DomainError> {
+    pub async fn load_chats(
+        &self,
+        page: usize,
+        page_size: usize,
+    ) -> Result<Page<Chat>, DomainError> {
         let total = self.chat_repository.count().await?;
         let items = self.chat_repository.select_all(page, page_size).await?;
 

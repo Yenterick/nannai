@@ -6,20 +6,21 @@ use crate::{
     infrastructure::langfuse::{GenerationRecord, LangfuseClient},
     domain::{
         error::DomainError,
-        ports::{LlmProvider, llm_provider::GenerateOptions, tool::ToolRegistry},
+        ports::{
+            LlmProvider, ToolRegistry,
+            llm_provider::{GenerateOptions, LlmResponse},
+        },
         prompts::system_prompt::SYSTEM_PROMPT,
     },
 };
 use std::sync::Arc;
-
-const MAX_AGENT_STEPS: usize = 8;
 
 pub struct NannaiAgent {
     llm: Arc<dyn LlmProvider>,
     llm_configuration: GenerateOptions,
     langfuse: Option<Arc<LangfuseClient>>,
     memory_service: Arc<MemoryService>,
-    tools: ToolRegistry,
+    tool_registry: Arc<dyn ToolRegistry>,
 }
 
 impl NannaiAgent {
@@ -28,14 +29,14 @@ impl NannaiAgent {
         llm_configuration: GenerateOptions,
         langfuse: Option<Arc<LangfuseClient>>,
         memory_service: Arc<MemoryService>,
-        tools: ToolRegistry,
+        tool_registry: Arc<dyn ToolRegistry>,
     ) -> Self {
         Self {
             llm,
             llm_configuration,
             langfuse,
             memory_service,
-            tools,
+            tool_registry,
         }
     }
 
@@ -49,114 +50,122 @@ impl NannaiAgent {
             .get_recent_history(session_id, 20)
             .await?;
 
+        self.memory_service
+            .append_message(session_id, "user", user_msg)
+            .await?;
         messages.push(json!({ "role": "user", "content": user_msg }));
 
-        let tool_specs = self.tools.specs();
-        let mut response = String::new();
-        let mut finished = false;
+        let tools = self.tool_registry.definitions();
 
-        for _ in 0..MAX_AGENT_STEPS {
+        for _step in 0..8 {
             let start = chrono::Utc::now();
             let result = self
                 .llm
                 .generate(
                     SYSTEM_PROMPT,
                     &messages,
-                    &tool_specs,
+                    &tools,
                     self.llm_configuration.clone(),
                 )
                 .await;
             let end = chrono::Utc::now();
 
-            let record = |output: Option<String>,
-                          error: Option<String>,
-                          model: Option<String>,
-                          usage: Option<std::collections::HashMap<String, u32>>| {
-                if let Some(lf) = &self.langfuse {
-                    lf.record(GenerationRecord {
-                        session_id,
-                        name: "nannai-chat",
-                        model,
-                        system_prompt: SYSTEM_PROMPT.to_string(),
-                        messages: messages.clone(),
-                        user_input: user_msg.to_string(),
-                        output,
-                        error,
-                        usage,
-                        temperature: self.llm_configuration.temperature,
-                        max_tokens: self.llm_configuration.max_tokens,
-                        start,
-                        end,
-                    });
+            let output = result.as_ref().ok().map(|r| {
+                let text = r.content.clone().unwrap_or_default();
+                if !r.has_tool_calls() {
+                    return text;
                 }
-            };
-
-            let llm_response = match result {
-                Ok(r) => r,
-                Err(e) => {
-                    record(None, Some(e.clone()), None, None);
-                    return Err(e.into());
-                }
-            };
-
-            let text = llm_response.content.clone().unwrap_or_default();
-            let output = if llm_response.has_tool_calls() {
-                let calls: Vec<String> = llm_response
+                let calls: Vec<String> = r
                     .tool_calls
                     .iter()
                     .map(|c| format!("{}({})", c.name, c.arguments))
                     .collect();
                 format!("{text}\n[tool calls: {}]", calls.join(", "))
-            } else {
-                text.clone()
-            };
-            record(
-                Some(output),
-                None,
-                llm_response.model.clone(),
-                llm_response.usage.clone(),
-            );
+            });
+            self.trace(session_id, user_msg, &messages, &result, output, start, end);
 
-            if !llm_response.has_tool_calls() {
-                response = text;
-                finished = true;
-                break;
-            }
+            let response = result?;
 
-            messages.push(json!({
-                "role": "assistant",
-                "content": text,
-                "tool_calls": llm_response.tool_calls,
-            }));
-
-            for call in &llm_response.tool_calls {
-                let result = self
-                    .tools
-                    .execute(&call.name, call.arguments.clone())
-                    .await
-                    .unwrap_or_else(|e| format!("Error: {e}"));
+            if response.has_tool_calls() {
                 messages.push(json!({
-                    "role": "tool",
-                    "tool_call_id": call.id,
-                    "name": call.name,
-                    "content": result,
+                    "role": "assistant",
+                    "content": response.content,
+                    "tool_calls": response.tool_calls
                 }));
+
+                for call in response.tool_calls {
+                    let result = self
+                        .tool_registry
+                        .execute(&call.name, &call.arguments)
+                        .await
+                        .unwrap_or_else(|e| format!("Error: {e}"));
+
+                    messages.push(json!({
+                        "role": "tool",
+                        "tool_call_id": call.id,
+                        "name": call.name,
+                        "content": result
+                    }));
+                }
+
+                continue;
             }
+
+            let final_text = strip_speaker_label(&response.content.unwrap_or_default());
+
+            self.memory_service
+                .append_message(session_id, "assistant", &final_text)
+                .await?;
+
+            return Ok(final_text);
         }
 
-        if !finished {
-            return Err("max agent steps reached without a final answer"
-                .to_string()
-                .into());
-        }
-
-        self.memory_service
-            .append_message(session_id, "user", user_msg)
-            .await?;
-        self.memory_service
-            .append_message(session_id, "assistant", &response)
-            .await?;
-
-        Ok(response)
+        Err(DomainError::Internal(
+            "Max agentic iterations reached".into(),
+        ))
     }
+
+    #[allow(clippy::too_many_arguments)]
+    fn trace(
+        &self,
+        session_id: Uuid,
+        user_msg: &str,
+        messages: &[serde_json::Value],
+        result: &Result<LlmResponse, String>,
+        output: Option<String>,
+        start: chrono::DateTime<chrono::Utc>,
+        end: chrono::DateTime<chrono::Utc>,
+    ) {
+        let Some(lf) = &self.langfuse else {
+            return;
+        };
+        let (model, usage, error) = match result {
+            Ok(r) => (r.model.clone(), r.usage.clone(), None),
+            Err(e) => (None, None, Some(e.clone())),
+        };
+        lf.record(GenerationRecord {
+            session_id,
+            name: "nannai-chat",
+            model,
+            system_prompt: SYSTEM_PROMPT.to_string(),
+            messages: messages.to_vec(),
+            user_input: user_msg.to_string(),
+            output,
+            error,
+            usage,
+            temperature: self.llm_configuration.temperature,
+            max_tokens: self.llm_configuration.max_tokens,
+            start,
+            end,
+        });
+    }
+}
+
+fn strip_speaker_label(text: &str) -> String {
+    let trimmed = text.trim_start();
+    trimmed
+        .strip_prefix("Nannai:")
+        .map(str::trim_start)
+        .unwrap_or(trimmed)
+        .to_owned()
 }

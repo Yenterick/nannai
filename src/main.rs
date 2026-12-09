@@ -1,21 +1,24 @@
 use color_eyre::eyre::Result;
 use config::Config;
+use rig::tool::ToolSet;
 
+use crate::application::services::binary_service::BinaryService;
 use crate::application::services::memory_service::MemoryService;
 use crate::domain::models::agent::NannaiAgent;
 use crate::domain::ports::cache::CachePort;
 use crate::domain::ports::llm_provider::GenerateOptions;
-use crate::domain::ports::tool::ToolRegistry;
-use crate::infrastructure::tools::run_command::RunCommandTool;
 use crate::domain::ports::repositories::chat_repository::ChatRepository;
 use crate::domain::ports::repositories::message_repository::MessageRepository;
-use crate::infrastructure::langfuse::LangfuseClient;
 use crate::infrastructure::persistence::mongo::pool::create_mongo_pool;
 use crate::infrastructure::persistence::mongo::repositories::message_repository::MongoMessageRepository;
 use crate::infrastructure::persistence::postgres::pool::create_pg_pool;
 use crate::infrastructure::persistence::postgres::repositories::chat_repository::PostgresChatRepository;
 use crate::infrastructure::redis_cache::RedisConnection;
 use crate::presentation::app;
+use crate::domain::ports::ToolRegistry;
+use crate::infrastructure::langfuse::LangfuseClient;
+use crate::tools::execute_process::ExecuteProcess;
+use crate::tools::rig_tool_registry::RigToolRegistry;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -26,12 +29,12 @@ pub mod infrastructure;
 pub mod llm;
 pub mod presentation;
 pub mod schema;
+pub mod tools;
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let cfg = Config::load()?;
     let langfuse = LangfuseClient::from_config(&cfg);
-    let llm = llm::provider_factory::create_llm_provider(&cfg)?;
 
     let redis_conn = RedisConnection::new(&cfg.redis_url)?;
     let redis_cache: Arc<dyn CachePort> = Arc::new(redis_conn);
@@ -51,6 +54,12 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         Duration::from_secs(cfg.session_ttl_secs),
     ));
 
+    let mut tools = ToolSet::default();
+    tools.add_tool(ExecuteProcess::new(BinaryService::new()));
+    let tool_registry: Arc<dyn ToolRegistry> = Arc::new(RigToolRegistry::new(tools));
+
+    let llm = llm::provider_factory::create_llm_provider(&cfg)?;
+
     let nannai_agent = Arc::new(NannaiAgent::new(
         llm.clone(),
         GenerateOptions {
@@ -59,7 +68,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         },
         langfuse,
         memory_service.clone(),
-        ToolRegistry::new().register(RunCommandTool),
+        tool_registry,
     ));
 
     color_eyre::install()?;
