@@ -25,7 +25,12 @@ impl FileService {
         Ok(contents)
     }
 
-    pub async fn read_portion_of_file(path: &str, start: u64, end: u64) -> io::Result<Vec<u8>> {
+    pub async fn read_portion_of_file(
+        &self,
+        path: &str,
+        start: u64,
+        end: u64,
+    ) -> io::Result<Vec<u8>> {
         let mut file = File::open(path).await?;
         let mut buffer = vec![0; (end - start) as usize];
 

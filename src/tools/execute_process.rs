@@ -31,7 +31,14 @@ impl Tool for ExecuteProcess {
     type Error = DomainError;
 
     fn description(&self) -> String {
-        "Run a local binary or open a desktop app. Commands that finish within a few seconds return their exit code, stdout and stderr. Long-running programs like GUI apps return status running_in_background, which means they launched successfully.".to_string()
+        "Execute a local CLI binary, system command, or desktop GUI application on the host OS. \
+    Use this for launching applications (e.g., Spotify, browser, terminal), running build/dev tools \
+    (e.g., cargo, git, docker), or checking system state. Do NOT use this for standard file reading, \
+    writing, moving, or deleting—use `file_manipulation` for those instead. \
+    Pass the executable name in `cmd` and separate flags/arguments in `args`. \
+    Short-lived commands return their exit code, stdout, and stderr; long-running GUI apps return \
+    status `running_in_background`, which means they launched successfully."
+        .to_string()
     }
 
     fn parameters(&self) -> serde_json::Value {
