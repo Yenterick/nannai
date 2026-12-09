@@ -12,7 +12,6 @@ use crate::{
     presentation::{components::chat_list::truncate, theme::color_scheme::ColorScheme},
 };
 
-/// Two-line header above the history: chat title, then full UUID and metadata.
 pub struct ChatHeader<'a> {
     chat: Option<&'a Chat>,
     message_count: usize,

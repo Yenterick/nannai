@@ -1,4 +1,3 @@
-/// One page of a paginated query. Pages are 1-based.
 #[derive(Debug, Clone)]
 pub struct Page<T> {
     pub items: Vec<T>,
@@ -13,7 +12,6 @@ impl<T> Page<T> {
     }
 }
 
-/// Number of pages needed to hold `total` items; always at least 1.
 pub fn total_pages(total: usize, page_size: usize) -> usize {
     if page_size == 0 {
         return 1;

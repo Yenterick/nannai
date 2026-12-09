@@ -6,7 +6,6 @@ pub const CHAT_PAGE_SIZE: usize = 10;
 
 pub struct ChatListState {
     pub chats: Vec<Chat>,
-    /// Current page, 1-based.
     pub page: usize,
     pub total: usize,
     pub selected: usize,

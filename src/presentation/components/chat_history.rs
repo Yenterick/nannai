@@ -162,14 +162,12 @@ impl<'a> ChatHistory<'a> {
         }
     }
 
-    /// Show a banner above the first message telling that older pages exist.
     pub fn older(mut self, has_older: bool, loading_older: bool) -> Self {
         self.has_older = has_older;
         self.loading_older = loading_older;
         self
     }
 
-    /// Text shown centered when there is nothing to display.
     pub fn placeholder(mut self, placeholder: &'a str) -> Self {
         self.placeholder = placeholder;
         self
