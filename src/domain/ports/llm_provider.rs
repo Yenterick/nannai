@@ -3,6 +3,8 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::HashMap;
 
+use crate::domain::ports::tool_registry::ToolSpec;
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ToolCall {
     pub id: String,
@@ -41,6 +43,7 @@ pub trait LlmProvider: Send + Sync {
         &self,
         system_prompt: &str,
         messages: &[Value],
+        tools: &[ToolSpec],
         options: GenerateOptions,
     ) -> Result<LlmResponse, String>;
 }
