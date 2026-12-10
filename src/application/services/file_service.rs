@@ -2,13 +2,10 @@ use std::io;
 use tokio::fs::File;
 use tokio::io::{AsyncReadExt, AsyncSeekExt, AsyncWriteExt};
 
+#[derive(Default)]
 pub struct FileService;
 
 impl FileService {
-    pub fn new() -> Self {
-        Self
-    }
-
     pub async fn save_bytes_to_file(&self, data: &[u8], path: &str) -> io::Result<()> {
         let mut file = File::create(path).await?;
         file.write_all(data).await?;
