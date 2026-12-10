@@ -2,8 +2,6 @@ use std::io;
 use tokio::fs::File;
 use tokio::io::{AsyncReadExt, AsyncSeekExt, AsyncWriteExt};
 
-use crate::domain::error::DomainError;
-
 pub struct FileService;
 
 impl FileService {

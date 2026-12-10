@@ -1,4 +1,3 @@
-use futures::io;
 use rig::prelude::*;
 use rig::tool::ToolContext;
 use serde::Deserialize;
