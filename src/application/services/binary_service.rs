@@ -27,13 +27,10 @@ pub enum ProcessOutcome {
     },
 }
 
+#[derive(Default)]
 pub struct BinaryService;
 
 impl BinaryService {
-    pub fn new() -> Self {
-        Self
-    }
-
     pub async fn execute_binary(
         &self,
         cmd: String,

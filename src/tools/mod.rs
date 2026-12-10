@@ -1,3 +1,4 @@
 pub mod execute_process;
 pub mod file_manipulation;
+pub mod pdf_reader;
 pub mod rig_tool_registry;
