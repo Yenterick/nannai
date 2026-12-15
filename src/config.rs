@@ -22,6 +22,8 @@ pub struct Config {
     pub langfuse_host: String,
     pub langfuse_public_key: Option<String>,
     pub langfuse_secret_key: Option<String>,
+
+    pub tavily_api_key: Option<String>,
 }
 
 impl Config {
@@ -66,6 +68,8 @@ impl Config {
                 .unwrap_or_else(|_| "https://api.langfuse.com".to_string()),
             langfuse_public_key: non_empty_env("LANGFUSE_PUBLIC_KEY"),
             langfuse_secret_key: non_empty_env("LANGFUSE_SECRET_KEY"),
+
+            tavily_api_key: non_empty_env("TAVILY_API_KEY"),
         })
     }
 }
