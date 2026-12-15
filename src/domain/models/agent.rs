@@ -4,17 +4,17 @@ use uuid::Uuid;
 
 use crate::{
     application::services::memory_service::MemoryService,
-    infrastructure::langfuse::{
-        GenerationRecord, LangfuseClient, LangfuseEvent, ToolSpanRecord, TraceRecord,
-    },
     domain::{
         error::DomainError,
         ports::{
             LlmProvider, ToolRegistry,
-            tool_registry::ToolSpec,
             llm_provider::{GenerateOptions, LlmResponse},
+            tool_registry::ToolSpec,
         },
         prompts::system_prompt::SYSTEM_PROMPT,
+    },
+    infrastructure::langfuse::{
+        GenerationRecord, LangfuseClient, LangfuseEvent, ToolSpanRecord, TraceRecord,
     },
 };
 use std::sync::Arc;
@@ -25,6 +25,7 @@ pub struct NannaiAgent {
     langfuse: Option<Arc<LangfuseClient>>,
     memory_service: Arc<MemoryService>,
     tool_registry: Arc<dyn ToolRegistry>,
+    system_prompt: String,
 }
 
 impl NannaiAgent {
@@ -41,6 +42,7 @@ impl NannaiAgent {
             langfuse,
             memory_service,
             tool_registry,
+            system_prompt: build_system_prompt(),
         }
     }
 
@@ -98,7 +100,7 @@ impl NannaiAgent {
             let result = self
                 .llm
                 .generate(
-                    SYSTEM_PROMPT,
+                    &self.system_prompt,
                     &messages,
                     &tools,
                     self.llm_configuration.clone(),
@@ -125,7 +127,14 @@ impl NannaiAgent {
                         .await;
                     let end = Utc::now();
 
-                    self.record_tool_span(trace_id, &call.name, &call.arguments, &result, start, end);
+                    self.record_tool_span(
+                        trace_id,
+                        &call.name,
+                        &call.arguments,
+                        &result,
+                        start,
+                        end,
+                    );
 
                     let result = result.unwrap_or_else(|e| format!("Error: {e}"));
 
@@ -208,7 +217,7 @@ impl NannaiAgent {
             trace_id,
             name: format!("llm-step-{step}"),
             model,
-            system_prompt: SYSTEM_PROMPT.to_string(),
+            system_prompt: self.system_prompt.clone(),
             messages: messages.to_vec(),
             tools: tools.iter().map(|t| t.name.clone()).collect(),
             output,
@@ -247,6 +256,26 @@ impl NannaiAgent {
             end,
         }));
     }
+}
+
+fn build_system_prompt() -> String {
+    let home = std::env::var("HOME").unwrap_or_else(|_| "unknown".to_string());
+    let user = std::env::var("USER").unwrap_or_else(|_| "unknown".to_string());
+    let cwd = std::env::current_dir()
+        .map(|p| p.display().to_string())
+        .unwrap_or_else(|_| "unknown".to_string());
+
+    format!(
+        "{SYSTEM_PROMPT}\n## Environment\n\
+        - OS: {}\n\
+        - User: {user}\n\
+        - Home directory: {home}\n\
+        - Working directory: {cwd}\n\
+        - Always use real absolute paths based on the home directory above. Never invent paths like \
+        `/home/user/...` or `/Users/...`; if you don't know where a file is, locate it first with \
+        `execute_process` (e.g. `find {home} -iname \"*.pdf\"`).\n",
+        std::env::consts::OS
+    )
 }
 
 fn strip_speaker_label(text: &str) -> String {
