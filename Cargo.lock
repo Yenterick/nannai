@@ -5205,6 +5205,7 @@ dependencies = [
  "rig",
  "serde",
  "serde_json",
+ "tavily",
  "tokio",
  "uuid",
 ]
@@ -8112,6 +8113,19 @@ name = "target-features"
 version = "0.1.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c1bbb9f3c5c463a01705937a24fdabc5047929ac764b2d5b9cf681c1f5041ed5"
+
+[[package]]
+name = "tavily"
+version = "4.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9cf6ce4ef824656c9cc114c8f6e39f85ab32ba66864badb972e2339d2cc31eb8"
+dependencies = [
+ "futures-util",
+ "reqwest 0.13.5",
+ "serde",
+ "serde_json",
+ "tokio",
+]
 
 [[package]]
 name = "tempfile"

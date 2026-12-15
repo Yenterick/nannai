@@ -6,6 +6,7 @@ use crate::application::services::binary_service::BinaryService;
 use crate::application::services::file_service::FileService;
 use crate::application::services::memory_service::MemoryService;
 use crate::application::services::pdf_service::PdfService;
+use crate::application::services::web_service::WebService;
 use crate::domain::models::agent::NannaiAgent;
 use crate::domain::ports::ToolRegistry;
 use crate::domain::ports::cache::CachePort;
@@ -23,6 +24,7 @@ use crate::tools::execute_process::ExecuteProcess;
 use crate::tools::file_manipulation::FileManipulation;
 use crate::tools::pdf_reader::PdfReader;
 use crate::tools::rig_tool_registry::RigToolRegistry;
+use crate::tools::web_research::WebResearch;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -62,6 +64,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     tools.add_tool(ExecuteProcess::new(BinaryService::default()));
     tools.add_tool(FileManipulation::new(FileService::default()));
     tools.add_tool(PdfReader::new(PdfService::default()));
+    tools.add_tool(WebResearch::new(WebService::new(
+        cfg.tavily_api_key.clone().unwrap_or_default(),
+    )));
     let tool_registry: Arc<dyn ToolRegistry> = Arc::new(RigToolRegistry::new(tools));
 
     let llm = llm::provider_factory::create_llm_provider(&cfg)?;
