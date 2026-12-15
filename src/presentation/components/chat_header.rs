@@ -56,7 +56,10 @@ impl Widget for ChatHeader<'_> {
             1 => "1 message".to_string(),
             n => format!("{n} messages"),
         };
-        let created = chat.created_at.with_timezone(&Local).format("%Y-%m-%d %H:%M");
+        let created = chat
+            .created_at
+            .with_timezone(&Local)
+            .format("%Y-%m-%d %H:%M");
 
         Line::from(vec![
             Span::from(chat.id.to_string()).fg(ColorScheme::DISTINCT_PURPLE),

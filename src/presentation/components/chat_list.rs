@@ -98,7 +98,12 @@ impl Widget for ChatList<'_> {
                 .alignment(Alignment::Center)
                 .fg(ColorScheme::NEON_VIOLET)
                 .render(
-                    Rect::new(list_area.x, list_area.y + list_area.height / 2, list_area.width, 1),
+                    Rect::new(
+                        list_area.x,
+                        list_area.y + list_area.height / 2,
+                        list_area.width,
+                        1,
+                    ),
                     buf,
                 );
             return;
@@ -123,7 +128,10 @@ impl Widget for ChatList<'_> {
                 .with_timezone(&Local)
                 .format("%Y-%m-%d %H:%M")
                 .to_string();
-            let meta = truncate(&format!("{short_id} · {last_active}"), width.saturating_sub(2));
+            let meta = truncate(
+                &format!("{short_id} · {last_active}"),
+                width.saturating_sub(2),
+            );
 
             let (title_color, meta_color, bg) = if selected && self.focused {
                 (

@@ -45,11 +45,7 @@ pub struct Message {
 }
 
 impl Message {
-    pub fn new(
-        chat_id: Uuid,
-        role: MessageRole,
-        content: impl Into<String>,
-    ) -> Message {
+    pub fn new(chat_id: Uuid, role: MessageRole, content: impl Into<String>) -> Message {
         Message {
             id: Uuid::new_v4(),
             chat_id,

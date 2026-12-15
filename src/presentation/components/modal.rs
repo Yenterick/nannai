@@ -39,7 +39,10 @@ impl<'a> ModalView<'a> {
     pub fn cursor_position(&self, area: Rect) -> Option<Position> {
         match self.modal {
             Modal::NewChat { name } => {
-                let visible = name.chars().count().min(Self::input_width(area).saturating_sub(1));
+                let visible = name
+                    .chars()
+                    .count()
+                    .min(Self::input_width(area).saturating_sub(1));
                 Some(Position::new(area.x + 2 + visible as u16, area.y + 3))
             }
             Modal::ConfirmDelete { .. } => None,

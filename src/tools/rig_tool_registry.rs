@@ -40,10 +40,7 @@ impl ToolRegistry for RigToolRegistry {
                 .as_text()
                 .map(str::to_owned)
                 .unwrap_or_else(|| serde_json::to_string(&output).unwrap_or_default())),
-            Err(err) => Err(err
-                .model_feedback()
-                .unwrap_or_else(|| err.message())
-                .to_owned()),
+            Err(err) => Err(err.message().to_owned()),
         }
     }
 }
