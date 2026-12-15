@@ -136,7 +136,11 @@ impl LlmProvider for OpenAiProvider {
             content: (!text.is_empty()).then_some(text),
             tool_calls,
             model: Some(model),
-            usage: if usage_map.is_empty() { None } else { Some(usage_map) },
+            usage: if usage_map.is_empty() {
+                None
+            } else {
+                Some(usage_map)
+            },
             stop_reason: None,
             thinking: None,
         })

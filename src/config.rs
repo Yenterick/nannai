@@ -8,6 +8,10 @@ pub struct Config {
     pub temperature: f64,
     pub openai_reasoning_effort: Option<String>,
 
+    pub embedding_provider: String,
+    pub embedding_model: String,
+    pub embedding_dimensions: usize,
+
     pub anthropic_api_key: Option<String>,
     pub gemini_api_key: Option<String>,
     pub openai_api_key: Option<String>,
@@ -46,6 +50,14 @@ impl Config {
                 .and_then(|v| v.parse().ok())
                 .unwrap_or(0.2),
             openai_reasoning_effort: non_empty_env("OPENAI_REASONING_EFFORT"),
+
+            embedding_provider: non_empty_env("EMBEDDING_PROVIDER")
+                .unwrap_or_else(|| "openai".to_string()),
+            embedding_model: non_empty_env("EMBEDDING_MODEL")
+                .unwrap_or_else(|| "text-embedding-3-small".to_string()),
+            embedding_dimensions: non_empty_env("EMBEDDING_DIMENSIONS")
+                .and_then(|v| v.parse().ok())
+                .unwrap_or(1536),
 
             anthropic_api_key: non_empty_env("ANTHROPIC_API_KEY"),
             gemini_api_key: non_empty_env("GEMINI_API_KEY"),

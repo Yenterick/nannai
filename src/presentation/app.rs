@@ -80,7 +80,13 @@ struct Ctx {
 }
 
 impl Ctx {
-    fn load_chats(&self, state: &mut AppState, page: usize, selection: Selection, open_first: bool) {
+    fn load_chats(
+        &self,
+        state: &mut AppState,
+        page: usize,
+        selection: Selection,
+        open_first: bool,
+    ) {
         state.chat_list.loading = true;
         let memory = self.memory.clone();
         let sender = self.sender.clone();
@@ -575,11 +581,19 @@ fn handle_chat_key(ctx: &Ctx, state: &mut AppState, key: KeyEvent) {
         (KeyCode::Up, _) => scroll_up(ctx, state, 1),
         (KeyCode::Down, _) => scroll_down(state, 1),
         (KeyCode::PageUp, _) => {
-            let step = state.chat_history_state.viewport_height.saturating_sub(2).max(1);
+            let step = state
+                .chat_history_state
+                .viewport_height
+                .saturating_sub(2)
+                .max(1);
             scroll_up(ctx, state, step);
         }
         (KeyCode::PageDown, _) => {
-            let step = state.chat_history_state.viewport_height.saturating_sub(2).max(1);
+            let step = state
+                .chat_history_state
+                .viewport_height
+                .saturating_sub(2)
+                .max(1);
             scroll_down(state, step);
         }
         (KeyCode::End, _) => state.chat_history_state.scroll = 0,
