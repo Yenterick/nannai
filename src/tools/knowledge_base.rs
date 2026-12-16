@@ -17,6 +17,7 @@ const DEFAULT_DOCUMENT_LIMIT: i64 = 5;
 #[serde(rename_all = "snake_case")]
 enum Action {
     IngestPdf,
+    IngestDirectory,
     Search,
 }
 
@@ -27,6 +28,7 @@ pub struct KnowledgeBaseArgs {
     query: Option<String>,
     source: Option<String>,
     limit: Option<i64>,
+    recursive: Option<bool>,
 }
 
 pub struct KnowledgeBase {
@@ -67,6 +69,44 @@ impl KnowledgeBase {
             "status": "ingested",
             "source": source,
             "chunks": chunks.len(),
+        })
+        .to_string())
+    }
+
+    async fn ingest_directory(&self, path: &str, recursive: bool) -> Result<String, DomainError> {
+        let dir = canonical_source(path);
+
+        if !Path::new(&dir).is_dir() {
+            return Err(DomainError::Internal(format!(
+                "Directory not found: {dir}. Pass an existing folder path."
+            )));
+        }
+
+        let mut pdfs = Vec::new();
+        collect_pdfs(Path::new(&dir), recursive, &mut pdfs);
+        pdfs.sort();
+
+        if pdfs.is_empty() {
+            return Ok(json!({ "status": "no_pdfs_found", "directory": dir }).to_string());
+        }
+
+        let mut ingested = Vec::new();
+        let mut failed = Vec::new();
+
+        for pdf in &pdfs {
+            let pdf = pdf.to_string_lossy();
+            match self.ingest_pdf(&pdf).await {
+                Ok(_) => ingested.push(pdf.into_owned()),
+                Err(e) => failed.push(json!({ "source": pdf, "error": e.to_string() })),
+            }
+        }
+
+        Ok(json!({
+            "status": "done",
+            "directory": dir,
+            "found": pdfs.len(),
+            "ingested": ingested,
+            "failed": failed,
         })
         .to_string())
     }
@@ -117,6 +157,33 @@ fn canonical_source(path: &str) -> String {
         .unwrap_or(expanded)
 }
 
+fn collect_pdfs(dir: &Path, recursive: bool, out: &mut Vec<std::path::PathBuf>) {
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return;
+    };
+
+    for entry in entries.flatten() {
+        let path = entry.path();
+        let Ok(file_type) = entry.file_type() else {
+            continue;
+        };
+
+        if file_type.is_dir() {
+            let hidden = path
+                .file_name()
+                .is_some_and(|n| n.to_string_lossy().starts_with('.'));
+            if recursive && !hidden {
+                collect_pdfs(&path, recursive, out);
+            }
+        } else if path
+            .extension()
+            .is_some_and(|ext| ext.eq_ignore_ascii_case("pdf"))
+        {
+            out.push(path);
+        }
+    }
+}
+
 fn format_chunks(chunks: &[KnowledgeChunk]) -> String {
     chunks
         .iter()
@@ -143,6 +210,8 @@ impl Tool for KnowledgeBase {
         "Long-term searchable memory of documents (RAG). \
         `ingest_pdf` reads a local PDF at `path`, splits it into chunks, embeds them and stores them \
         so they can be searched later; re-ingesting the same file replaces its previous chunks. \
+        `ingest_directory` ingests every PDF inside the folder at `path` in a single call \
+        (subfolders too unless `recursive` is false) — prefer it over many `ingest_pdf` calls. \
         `search` finds the stored chunks most relevant to `query`; pass `source` (a PDF path) to search \
         only inside that document, and optionally `limit`. Use `search` before answering questions \
         about documents the user has ingested, and cite the returned sources."
@@ -155,12 +224,16 @@ impl Tool for KnowledgeBase {
             "properties": {
                 "action": {
                     "type": "string",
-                    "enum": ["ingest_pdf", "search"],
-                    "description": "'ingest_pdf' stores a PDF in the knowledge base; 'search' retrieves relevant chunks."
+                    "enum": ["ingest_pdf", "ingest_directory", "search"],
+                    "description": "'ingest_pdf' stores one PDF; 'ingest_directory' stores every PDF in a folder; 'search' retrieves relevant chunks."
                 },
                 "path": {
                     "type": "string",
-                    "description": "Local PDF file path (required when action is 'ingest_pdf')."
+                    "description": "Local PDF file path for 'ingest_pdf', or folder path for 'ingest_directory'."
+                },
+                "recursive": {
+                    "type": "boolean",
+                    "description": "For 'ingest_directory': also ingest PDFs in subfolders (default true)."
                 },
                 "query": {
                     "type": "string",
@@ -187,6 +260,13 @@ impl Tool for KnowledgeBase {
     ) -> Result<Self::Output, Self::Error> {
         match args.action {
             Action::IngestPdf => self.ingest_pdf(required(&args.path, "path")?).await,
+            Action::IngestDirectory => {
+                self.ingest_directory(
+                    required(&args.path, "path")?,
+                    args.recursive.unwrap_or(true),
+                )
+                .await
+            }
             Action::Search => {
                 self.search(
                     required(&args.query, "query")?,

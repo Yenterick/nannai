@@ -94,6 +94,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         langfuse,
         memory_service.clone(),
         tool_registry,
+        cfg.max_agent_steps,
     ));
 
     color_eyre::install()?;

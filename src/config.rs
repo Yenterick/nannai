@@ -6,6 +6,7 @@ pub struct Config {
     pub model: String,
     pub max_tokens: u64,
     pub temperature: f64,
+    pub max_agent_steps: usize,
     pub openai_reasoning_effort: Option<String>,
 
     pub embedding_provider: String,
@@ -49,6 +50,9 @@ impl Config {
                 .ok()
                 .and_then(|v| v.parse().ok())
                 .unwrap_or(0.2),
+            max_agent_steps: non_empty_env("MAX_AGENT_STEPS")
+                .and_then(|v| v.parse().ok())
+                .unwrap_or(25),
             openai_reasoning_effort: non_empty_env("OPENAI_REASONING_EFFORT"),
 
             embedding_provider: non_empty_env("EMBEDDING_PROVIDER")
