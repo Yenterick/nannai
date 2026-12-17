@@ -26,6 +26,7 @@ pub struct NannaiAgent {
     memory_service: Arc<MemoryService>,
     tool_registry: Arc<dyn ToolRegistry>,
     system_prompt: String,
+    max_steps: usize,
 }
 
 impl NannaiAgent {
@@ -35,6 +36,7 @@ impl NannaiAgent {
         langfuse: Option<Arc<LangfuseClient>>,
         memory_service: Arc<MemoryService>,
         tool_registry: Arc<dyn ToolRegistry>,
+        max_steps: usize,
     ) -> Self {
         Self {
             llm,
@@ -43,6 +45,7 @@ impl NannaiAgent {
             memory_service,
             tool_registry,
             system_prompt: build_system_prompt(),
+            max_steps: max_steps.max(1),
         }
     }
 
@@ -95,7 +98,7 @@ impl NannaiAgent {
 
         let tools = self.tool_registry.definitions();
 
-        for step in 1..=8 {
+        for step in 1..=self.max_steps {
             let start = Utc::now();
             let result = self
                 .llm
@@ -158,9 +161,45 @@ impl NannaiAgent {
             return Ok(final_text);
         }
 
-        Err(DomainError::Internal(
-            "Max agentic iterations reached".into(),
-        ))
+        // Step budget exhausted: ask for a final answer without tools so the user
+        // gets a summary of what was done instead of a bare error.
+        messages.push(json!({
+            "role": "user",
+            "content": "[system] Tool step limit reached. Do not call any more tools. \
+                Summarize what you accomplished so far and what is still pending."
+        }));
+
+        let step = self.max_steps + 1;
+        let start = Utc::now();
+        let result = self
+            .llm
+            .generate(
+                &self.system_prompt,
+                &messages,
+                &[],
+                self.llm_configuration.clone(),
+            )
+            .await;
+        let end = Utc::now();
+        self.record_generation(trace_id, step, &messages, &[], &result, start, end);
+
+        let final_text = result
+            .ok()
+            .and_then(|r| r.content)
+            .map(|text| strip_speaker_label(&text))
+            .filter(|text| !text.is_empty())
+            .ok_or_else(|| {
+                DomainError::Internal(format!(
+                    "Max agentic iterations reached ({})",
+                    self.max_steps
+                ))
+            })?;
+
+        self.memory_service
+            .append_message(session_id, "assistant", &final_text)
+            .await?;
+
+        Ok(final_text)
     }
 
     fn record_trace(
