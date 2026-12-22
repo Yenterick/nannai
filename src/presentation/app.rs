@@ -4,7 +4,7 @@ use crossterm::event::{self, Event, KeyCode, KeyEvent, KeyEventKind, KeyModifier
 use ratatui::{
     DefaultTerminal, Frame,
     layout::{Constraint, Layout},
-    widgets::{Block, Paragraph},
+    widgets::{Block, Paragraph, Wrap},
 };
 use tokio::sync::mpsc;
 use uuid::Uuid;
@@ -13,7 +13,6 @@ use crate::{
     application::services::memory_service::MemoryService, domain::models::agent::NannaiAgent,
 };
 
-/// Events sent from background tasks back to the UI loop.
 enum AppEvent {
     Reply(String),
 }
@@ -43,7 +42,6 @@ pub async fn run(
     let (sender, mut receiver) = mpsc::unbounded_channel::<AppEvent>();
 
     loop {
-        // Drain any events background tasks have sent us.
         while let Ok(event) = receiver.try_recv() {
             match event {
                 AppEvent::Reply(text) => app.messages.push(format!("nannai: {text}")),
@@ -64,7 +62,6 @@ pub async fn run(
         }
     }
 
-    // Keep the sender alive for as long as the receiver loop is running.
     drop(sender);
 
     Ok(())
@@ -117,7 +114,9 @@ fn render(frame: &mut Frame, app: &App) {
         .margin(1)
         .areas(area);
 
-    let chat = Paragraph::new(app.messages.join("\n")).block(Block::bordered().title(" chat "));
+    let chat = Paragraph::new(app.messages.join("\n"))
+        .block(Block::bordered().title(" chat "))
+        .wrap(Wrap { trim: true });
     frame.render_widget(chat, chat_area);
 
     let input = Paragraph::new(app.input.as_str()).block(Block::bordered().title(" message "));
