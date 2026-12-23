@@ -10,7 +10,10 @@ use tokio::sync::mpsc::UnboundedSender;
 use crate::{
     domain::models::agent::NannaiAgent,
     presentation::{
-        components::{agent_message, chat_box, user_message, user_message_box},
+        components::{
+            agent_message::AgentMessage, chat_box, chat_message::ChatMessage, outline::Outline,
+            user_message::UserMessage, user_message_box,
+        },
         events::{app_event::AppEvent, screen_action::ScreenAction},
         pages::page::Page,
         state::chat_state::ChatState,
@@ -29,7 +32,12 @@ impl ChatPage {
 
     pub fn handle_event(&self, event: AppEvent, state: &mut ChatState) {
         match event {
-            AppEvent::Reply(text) => state.messages.push(agent_message::format(&text)),
+            AppEvent::Reply(text) => state
+                .messages
+                .push(ChatMessage::Agent(AgentMessage::new(text))),
+            AppEvent::Error(text) => state
+                .messages
+                .push(ChatMessage::Agent(AgentMessage::error(text))),
         }
     }
 }
@@ -38,10 +46,14 @@ impl Page for ChatPage {
     type State = ChatState;
 
     fn render(&self, frame: &mut Frame, state: &ChatState) {
+        let [complete] = Layout::horizontal([Constraint::Fill(1)]).areas(frame.area());
+
+        frame.render_widget(Outline, complete);
+
         let [chat_area, input_area] =
             Layout::vertical([Constraint::Fill(1), Constraint::Length(3)])
                 .margin(1)
-                .areas(frame.area());
+                .areas(complete);
 
         chat_box::render(frame, chat_area, &state.messages);
         user_message_box::render(frame, input_area, &state.input);
@@ -49,7 +61,7 @@ impl Page for ChatPage {
 
     fn handle_key(&mut self, key: KeyEvent, state: &mut ChatState) -> ScreenAction {
         match (key.code, key.modifiers) {
-            (KeyCode::Char('c' | 'q'), KeyModifiers::CONTROL) | (KeyCode::Esc, _) => {
+            (KeyCode::Char('q'), KeyModifiers::CONTROL) | (KeyCode::Esc, _) => {
                 return ScreenAction::Exit;
             }
             (KeyCode::Backspace, _) => {
@@ -64,18 +76,20 @@ impl Page for ChatPage {
                     return ScreenAction::None;
                 }
                 state.input.clear();
-                state.messages.push(user_message::format(&content));
+                state
+                    .messages
+                    .push(ChatMessage::User(UserMessage::new(content.clone())));
 
                 let sender = self.sender.clone();
                 let agent = self.agent.clone();
                 let chat_id = state.chat_id;
 
                 tokio::spawn(async move {
-                    let text = match agent.handle_input(chat_id, &content).await {
-                        Ok(reply) => reply,
-                        Err(err) => format!("error: {err}"),
+                    let event = match agent.handle_input(chat_id, &content).await {
+                        Ok(reply) => AppEvent::Reply(reply),
+                        Err(err) => AppEvent::Error(err.to_string()),
                     };
-                    let _ = sender.send(AppEvent::Reply(text));
+                    let _ = sender.send(event);
                 });
             }
             _ => {}

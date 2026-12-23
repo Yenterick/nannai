@@ -11,6 +11,8 @@ use rig::providers::openai::OpenAIConfig;
 use serde_json::Value;
 use std::collections::HashMap;
 
+const REQUEST_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(60);
+
 pub struct OpenAiProvider {
     model: DynModel<Completion>,
 }
@@ -101,7 +103,10 @@ impl LlmProvider for OpenAiProvider {
             request.chat_history.push(msg.into());
         }
 
-        let response = self.model.call(request).await.map_err(|e| e.to_string())?;
+        let response = tokio::time::timeout(REQUEST_TIMEOUT, self.model.call(request))
+            .await
+            .map_err(|_| format!("LLM request timed out after {}s", REQUEST_TIMEOUT.as_secs()))?
+            .map_err(|e| e.to_string())?;
 
         let tool_calls = response
             .tool_calls()

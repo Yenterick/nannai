@@ -1,8 +1,10 @@
 use uuid::Uuid;
 
+use crate::presentation::components::chat_message::ChatMessage;
+
 pub struct ChatState {
     pub input: String,
-    pub messages: Vec<String>,
+    pub messages: Vec<ChatMessage>,
     pub chat_id: Uuid,
 }
 

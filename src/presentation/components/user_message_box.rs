@@ -1,13 +1,20 @@
 use ratatui::{
     Frame,
-    layout::Rect,
-    widgets::{Block, Paragraph},
+    layout::{Constraint, Layout, Rect},
+    widgets::{Block, Borders, Paragraph, Widget},
 };
 
 pub fn render(frame: &mut Frame, area: Rect, input: &str) {
-    let widget = Paragraph::new(input).block(Block::bordered().title(" message "));
-    frame.render_widget(widget, area);
+    let [message_box] = Layout::horizontal([Constraint::Fill(1)])
+        .horizontal_margin(1)
+        .areas(area);
 
-    let cursor_x = (area.x + 1 + input.chars().count() as u16).min(area.right().saturating_sub(2));
-    frame.set_cursor_position((cursor_x, area.y + 1));
+    let widget = Paragraph::new(format!(" ➤ {input}"))
+        .block(Block::bordered().borders(Borders::TOP | Borders::BOTTOM));
+
+    widget.render(message_box, frame.buffer_mut());
+
+    let cursor_x = (message_box.x + 3 + input.chars().count() as u16)
+        .min(message_box.right().saturating_sub(1));
+    frame.set_cursor_position((cursor_x, message_box.y + 1));
 }
