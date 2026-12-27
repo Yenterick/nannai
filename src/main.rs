@@ -33,10 +33,12 @@ use crate::tools::pdf_reader::PdfReader;
 use crate::tools::rig_tool_registry::RigToolRegistry;
 use crate::tools::semantic_manipulation::SemanticManipulation;
 use crate::tools::web_research::WebResearch;
+use std::env;
 use std::sync::Arc;
 use std::time::Duration;
 
 pub mod application;
+pub mod components;
 pub mod config;
 pub mod domain;
 pub mod infrastructure;
@@ -47,7 +49,15 @@ pub mod tools;
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let cfg = Config::load()?;
+    let route: String = env::current_dir()
+        .ok()
+        .or_else(env::home_dir)
+        .ok_or("could not determine the current or home directory")?
+        .into_string()
+        .ok()
+        .unwrap_or_default();
+
+    let cfg = Config::load(route)?;
     let langfuse = LangfuseClient::from_config(&cfg);
 
     let redis_conn = RedisConnection::new(&cfg.redis_url)?;
@@ -110,7 +120,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     color_eyre::install()?;
 
     let terminal = ratatui::init();
-    let result = app::run(terminal, nannai_agent, memory_service).await;
+    let result = app::run(terminal, nannai_agent, memory_service, cfg).await;
     ratatui::restore();
 
     result
