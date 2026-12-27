@@ -8,6 +8,7 @@ use ratatui::{
 use tokio::sync::mpsc::UnboundedSender;
 
 use crate::{
+    config::Config,
     domain::models::agent::NannaiAgent,
     presentation::{
         components::{
@@ -23,11 +24,12 @@ use crate::{
 pub struct ChatPage {
     agent: Arc<NannaiAgent>,
     sender: UnboundedSender<AppEvent>,
+    cfg: Config,
 }
 
 impl ChatPage {
-    pub fn new(agent: Arc<NannaiAgent>, sender: UnboundedSender<AppEvent>) -> Self {
-        Self { agent, sender }
+    pub fn new(agent: Arc<NannaiAgent>, sender: UnboundedSender<AppEvent>, cfg: Config) -> Self {
+        Self { agent, sender, cfg }
     }
 
     pub fn handle_event(&self, event: AppEvent, state: &mut ChatState) {
@@ -55,7 +57,7 @@ impl Page for ChatPage {
                 .margin(1)
                 .areas(complete);
 
-        chat_box::render(frame, chat_area, &state.messages);
+        chat_box::render(frame, chat_area, &state.messages, &self.cfg);
         user_message_box::render(frame, input_area, &state.input);
     }
 

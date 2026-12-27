@@ -1,6 +1,6 @@
 use ratatui::{
     buffer::Buffer,
-    layout::{Alignment, Rect},
+    layout::Rect,
     style::Stylize,
     text::{Line, Span},
     widgets::{Block, BorderType, Widget},
@@ -15,14 +15,14 @@ impl Widget for Outline {
         Block::bordered()
             .border_type(BorderType::Plain)
             .fg(ColorScheme::PREPPY_ROSE)
-            .title(
-                Line::from_iter([Span::from(" Nannai ")])
-                    .bold()
-                    .alignment(Alignment::Right),
-            )
             .title_bottom(Line::from_iter([
                 Span::from(" ^q "),
                 Span::from("exit ")
+                    .bold()
+                    .fg(ColorScheme::POWER_OUTAGE)
+                    .bg(ColorScheme::PREPPY_ROSE),
+                Span::from(" / "),
+                Span::from("commands ")
                     .bold()
                     .fg(ColorScheme::POWER_OUTAGE)
                     .bg(ColorScheme::PREPPY_ROSE),

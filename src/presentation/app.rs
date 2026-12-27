@@ -6,6 +6,7 @@ use tokio::sync::mpsc;
 
 use crate::{
     application::services::memory_service::MemoryService,
+    config::Config,
     domain::models::agent::NannaiAgent,
     presentation::{
         events::{app_event::AppEvent, screen_action::ScreenAction},
@@ -18,10 +19,11 @@ pub async fn run(
     mut terminal: DefaultTerminal,
     agent: Arc<NannaiAgent>,
     _memory: Arc<MemoryService>,
+    cfg: Config,
 ) -> Result<(), Box<dyn std::error::Error>> {
     let mut state = ChatState::new();
     let (sender, mut receiver) = mpsc::unbounded_channel::<AppEvent>();
-    let mut page = ChatPage::new(agent, sender);
+    let mut page = ChatPage::new(agent, sender, cfg);
 
     loop {
         while let Ok(event) = receiver.try_recv() {

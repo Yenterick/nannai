@@ -24,7 +24,7 @@ impl UserMessage {
     }
 
     fn paragraph(&self) -> Paragraph<'_> {
-        let label = Span::styled("you: ", Style::new().fg(ColorScheme::DISTINCT_PURPLE));
+        let label = Span::styled("You: ", Style::new().fg(ColorScheme::DISTINCT_PURPLE));
         Paragraph::new(Line::from(vec![label, Span::raw(self.content.as_str())]))
             .wrap(Wrap { trim: false })
     }

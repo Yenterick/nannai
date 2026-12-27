@@ -34,9 +34,9 @@ impl AgentMessage {
 
     fn paragraph(&self) -> Paragraph<'_> {
         let (label, color) = if self.is_error {
-            ("error: ", ColorScheme::TRUE_CRIMSON)
+            ("Error: ", ColorScheme::TRUE_CRIMSON)
         } else {
-            ("nannai: ", ColorScheme::PREPPY_ROSE)
+            ("Nannai: ", ColorScheme::PREPPY_ROSE)
         };
         let label = Span::styled(label, Style::new().fg(color));
         Paragraph::new(Line::from(vec![label, Span::raw(self.content.as_str())]))
