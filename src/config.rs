@@ -2,6 +2,8 @@ use std::env;
 
 #[derive(Debug, Clone)]
 pub struct Config {
+    pub route: String,
+
     pub provider: String,
     pub model: String,
     pub max_tokens: u64,
@@ -32,7 +34,7 @@ pub struct Config {
 }
 
 impl Config {
-    pub fn load() -> Result<Self, String> {
+    pub fn load(route: String) -> Result<Self, String> {
         match dotenvy::dotenv() {
             Ok(_) => {}
             Err(e) if e.not_found() => {}
@@ -40,6 +42,8 @@ impl Config {
         }
 
         Ok(Self {
+            route,
+
             provider: env::var("PROVIDER").unwrap_or_else(|_| "openai".to_string()),
             model: env::var("MODEL").map_err(|_| "MODEL must be set in .env".to_string())?,
             max_tokens: env::var("MAX_TOKENS")

@@ -11,3 +11,8 @@ CREATE TABLE knowledge_chunks (
 CREATE INDEX idx_knowledge_chunks_embedding
   ON knowledge_chunks
   USING hnsw (embedding vector_cosine_ops);
+
+CREATE TRIGGER trg_knowledge_updated_at
+BEFORE UPDATE ON knowledge_chunks
+FOR EACH ROW
+EXECUTE FUNCTION set_updated_at();
