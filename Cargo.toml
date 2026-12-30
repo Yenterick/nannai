@@ -19,6 +19,7 @@ diesel = { version = "2.4.0", features = [
 diesel-async = { version = "0.10.0", features = ["postgres", "deadpool"] }
 dotenvy = "0.15.7"
 futures = "0.3.34"
+image = { version = "0.25.10", default-features = false, features = ["png"] }
 mongodb = "3.10.2"
 pgvector = { version = "0.4.2", features = ["diesel", "serde"] }
 pq-sys = { version = "0.7.10", features = ["bundled_without_openssl"] }
@@ -35,3 +36,4 @@ uuid = { version = "1.29.3", features = ["v4", "serde"] }
 pdf_oxide = { version = "0.3.78" }
 tavily = "4.1.0"
 ratcn = { version = "0.2.0", features = ["termina"] }
+ratatui-image = "12.0.0"
