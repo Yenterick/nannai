@@ -23,7 +23,7 @@ Your local desktop netrunner. Nannai is a Rust-powered agentic workflow engine t
 ---
 
 <p align="center">
-  <img src="./docs/nannai_hd.png" alt="Nannai banner" align="left" width="150" hspace="24" vspace="8" />
+  <img src="./docs/nannai_hd.png" alt="nannai" align="left" width="150" hspace="24" vspace="8" />
   <br>
   <br>
   <br>
@@ -32,6 +32,16 @@ Your local desktop netrunner. Nannai is a Rust-powered agentic workflow engine t
 </p>
 
 ---
+
+### Entity Relationshup Diagram (ERD)
+
+<p align="center">
+  <img src="./docs/nannai-er-diagram.png" alt="er diagram" width="600">
+</p>
+
+---
+
+### Architecture Diagram
 
 ---
 
