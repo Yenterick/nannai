@@ -22,6 +22,19 @@ Your local desktop netrunner. Nannai is a Rust-powered agentic workflow engine t
 
 ---
 
+<p align="center">
+  <img src="./docs/nannai_hd.png" alt="Nannai banner" align="left" width="150" hspace="24" vspace="8" />
+  <br>
+  <br>
+  <br>
+  Inspired by my girlfriend, Danna Libreros, to whom this project is dedicated in its own way. It carries a piece of her soul: the beautiful exception amidst so much messy code hehe, along with her intelligence, warmth, gentleness, and that gorgeous laugh.
+  <br clear="left" />
+</p>
+
+---
+
+---
+
 ## Author
 
 - [@Yenterick](https://github.com/Yenterick)
