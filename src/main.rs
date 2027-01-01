@@ -38,7 +38,6 @@ use std::sync::Arc;
 use std::time::Duration;
 
 pub mod application;
-pub mod components;
 pub mod config;
 pub mod domain;
 pub mod infrastructure;

@@ -43,6 +43,10 @@ Your local desktop netrunner. Nannai is a Rust-powered agentic workflow engine t
 
 ### Architecture Diagram
 
+<p align="center">
+  <img src="./docs/nannai-architecture-diagram.png" alt="architecture diagram">
+</p>
+
 ---
 
 ## Author
