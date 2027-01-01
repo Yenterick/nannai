@@ -1,6 +1,7 @@
-pub mod chat_header;
-pub mod chat_history;
-pub mod chat_list;
-pub mod message_input;
-pub mod modal;
+pub mod agent;
+pub mod agent_message;
+pub mod chat_box;
+pub mod chat_message;
 pub mod outline;
+pub mod user_message;
+pub mod user_message_box;
