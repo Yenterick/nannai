@@ -66,6 +66,54 @@ On each turn the agent loads recent history, calls the model, runs any tools it 
 
 ---
 
+## How to Run
+
+### Requirements
+
+- A recent stable [Rust](https://rustup.rs/) toolchain (2024 edition) and a C compiler.
+- [Docker](https://docs.docker.com/get-docker/) with Docker Compose.
+- An API key for OpenAI or a compatible provider, such as NVIDIA.
+- Optional: a [Tavily](https://tavily.com/) API key for web research.
+
+### 1. Configure
+
+```bash
+git clone https://github.com/Yenterick/nannai.git
+cd nannai
+cp .env.example .env
+```
+
+Then edit `.env`:
+
+| Variable | What to set |
+| --- | --- |
+| `OPENAI_API_KEY` | Your provider's API key |
+| `TAVILY_API_KEY` | Optional, only for web research |
+| `PROVIDER`, `EMBEDDING_PROVIDER` | `openai` (default) or `nvidia` |
+| `OPENAI_BASE_URL` | For NVIDIA, `https://integrate.api.nvidia.com/v1` |
+| `MODEL`, `EMBEDDING_MODEL` | The chat and embedding models to use |
+
+### 2. Start the services
+
+```bash
+docker compose up -d
+```
+
+This starts the databases, runs the migrations and brings up Langfuse at `http://localhost:3000` (login details are in `.env`).
+
+### 3. Run Nannai
+
+```bash
+cargo run --release
+```
+
+Press `Enter` to send a message, and `Esc` or `Ctrl+Q` to exit.
+
+> [!WARNING]
+> Nannai can run commands and write files without asking first. The passwords in `.env.example` are for local development only.
+
+---
+
 ## Author
 
 - [@Yenterick](https://github.com/Yenterick)
