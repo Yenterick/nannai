@@ -33,7 +33,15 @@ Your local desktop netrunner. Nannai is a Rust-powered agentic workflow engine t
 
 ---
 
-### Entity Relationshup Diagram (ERD)
+### Entity Relationship Diagram (ERD)
+
+Nannai splits its persistence by the shape of the data:
+
+- **PostgreSQL** holds `chats`, `semantic_memory` (short facts and preferences) and `knowledge_chunks` (ingested PDF text with `pgvector` embeddings for similarity search).
+- **MongoDB** holds `messages` and `chat_counters`, which hands out each message's `turn_index` within a chat.
+- **Redis** caches recent chat history with a time-to-live.
+
+The links between `chats` and the MongoDB collections are logical: the application maintains them, not the databases.
 
 <p align="center">
   <img src="./docs/nannai-er-diagram.png" alt="er diagram" width="600">
@@ -42,6 +50,15 @@ Your local desktop netrunner. Nannai is a Rust-powered agentic workflow engine t
 ---
 
 ### Architecture Diagram
+
+Nannai follows a pragmatic hexagonal (ports and adapters) architecture, adapted to fit Rust rather than applied by the book:
+
+- **Domain** defines the agent, the models, the prompts and the ports for the LLM, embeddings, cache, repositories and tool registry.
+- **Application** holds the services for memory, knowledge, semantic memory, files, processes, PDFs and web research.
+- **Infrastructure** and the other adapters connect those ports to PostgreSQL, MongoDB, Redis, an OpenAI-compatible provider and the Rig tools. Langfuse provides optional tracing.
+- **Presentation** is the Ratatui terminal interface.
+
+On each turn the agent loads recent history, calls the model, runs any tools it asks for and repeats until it has a final answer or reaches the step limit.
 
 <p align="center">
   <img src="./docs/nannai-architecture-diagram.png" alt="architecture diagram">
